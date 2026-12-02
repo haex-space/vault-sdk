@@ -10,9 +10,34 @@ import type {
   OutgoingMessage,
   SmtpConfig,
 } from "../types/mail";
-import type { EventCallback } from "../types";
+import { HostErrorCode, type EventCallback } from "../types";
 import { MAIL_COMMANDS } from "../commands/mail";
 import { MAIL_EVENTS } from "../events";
+
+/** The `details.kind` the host gives a mail call that the server refused the login for. */
+export const MAIL_AUTH_REFUSED = "authRefused";
+
+/**
+ * Whether an error of a mail call is the server refusing the login (IMAP or SMTP): a wrong
+ * password, an app password the provider asks for, IMAP switched off. The host answers a refused
+ * login with the same `WEB` code as a lost connection or a failed TLS handshake, so it names the
+ * difference in `details.kind`. A background watch on such an account ends on its own, with no event.
+ *
+ * ```ts
+ * try {
+ *   await client.mail.listMailboxesAsync(imap);
+ * } catch (error) {
+ *   if (isMailAuthRefused(error)) askForANewPassword();
+ *   else throw error;
+ * }
+ * ```
+ */
+export function isMailAuthRefused(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { code, details } = error as { code?: unknown; details?: unknown };
+  if (code !== HostErrorCode.WEB || typeof details !== "object" || details === null) return false;
+  return (details as { kind?: unknown }).kind === MAIL_AUTH_REFUSED;
+}
 
 /**
  * Mail operations through the host vault.
