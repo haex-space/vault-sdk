@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { MailAPI } from '../mail'
+import { MailAPI, isMailAuthRefused } from '../mail'
 import { MAIL_COMMANDS } from '../../commands/mail'
 import type { HaexVaultSdk } from '../../client'
 import type { ImapConfig, MailSearchCriteria } from '../../types/mail'
@@ -138,5 +138,32 @@ describe('mail commands', () => {
     expect(MAIL_COMMANDS.deleteMessages).toBe('extension_mail_delete_messages')
     expect(MAIL_COMMANDS.deleteMailbox).toBe('extension_mail_delete_mailbox')
     expect(MAIL_COMMANDS.renameMailbox).toBe('extension_mail_rename_mailbox')
+  })
+})
+
+describe('isMailAuthRefused', () => {
+  it('knows the host error for a login the server refused', () => {
+    expect(
+      isMailAuthRefused({
+        code: 2005,
+        message: 'the server refused the login',
+        details: { kind: 'authRefused' },
+      }),
+    ).toBe(true)
+  })
+
+  it('does not take other web errors for one', () => {
+    expect(isMailAuthRefused({ code: 2005, message: 'could not connect to the server: x' })).toBe(false)
+    expect(isMailAuthRefused({ code: 2005, message: 'x', details: { kind: 'other' } })).toBe(false)
+    expect(isMailAuthRefused({ code: 2005, message: 'x', details: null })).toBe(false)
+  })
+
+  it('needs the web code', () => {
+    expect(isMailAuthRefused({ code: 2002, message: 'x', details: { kind: 'authRefused' } })).toBe(false)
+  })
+
+  it('takes a value that is no error for none', () => {
+    expect(isMailAuthRefused(undefined)).toBe(false)
+    expect(isMailAuthRefused('authRefused')).toBe(false)
   })
 })

@@ -144,6 +144,7 @@ export enum HostErrorCode {
   /** Network or provider error; `details.kind` names the kind (e.g. `accessDenied`, `network`, `bucketMissing`) */
   HTTP = 2002,
   SHELL = 2003,
+  /** Web or mail server error; a mail call the server refused the login for has `details.kind` `authRefused` (see `isMailAuthRefused`) */
   WEB = 2005,
   MANIFEST = 3000,
   /** Invalid parameters (e.g. a path, an unknown identifier) */

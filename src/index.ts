@@ -78,7 +78,7 @@ export type {
   PeerMessage,
   PeerVisibility,
 } from "./types/peers";
-export { MailAPI } from "./api/mail";
+export { MailAPI, MAIL_AUTH_REFUSED, isMailAuthRefused } from "./api/mail";
 export type {
   ConnectionSecurity,
   ImapConfig,
