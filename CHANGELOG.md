@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.0](https://github.com/haex-space/vault-sdk/compare/v6.0.0...v6.1.0) (2026-12-02)
+
+
+### Features
+
+* **mail:** tell a refused login from other web errors ([a02d46c](https://github.com/haex-space/vault-sdk/commit/a02d46c464161555a3bf92e0460423c9c978fc33))
+
 ## [6.0.0](https://github.com/haex-space/vault-sdk/compare/v5.6.0...v6.0.0) (2026-11-22)
 
 
