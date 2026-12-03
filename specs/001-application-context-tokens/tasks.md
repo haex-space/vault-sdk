@@ -7,4 +7,4 @@
 - [x] T003 Add `tokens?: Record<string, string>` with its doc comment to `ApplicationContext` in `src/types.ts`.
 - [x] T004 Name the field next to `theme` and `locale` in `README.md`.
 - [x] T005 Run `pnpm typecheck`, `pnpm test`, `pnpm lint`.
-- [ ] T006 Open the pull request with a `feat(types):` commit; release-please makes the minor version.
+- [x] T006 Open the pull request with a `feat(types):` commit; release-please makes the minor version.

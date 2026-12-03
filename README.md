@@ -719,8 +719,11 @@ HaexVault provides an **Application Context** that extensions can subscribe to f
 interface ApplicationContext {
   theme: 'light' | 'dark';   // User's theme preference
   locale: string;             // User's language (e.g., 'en', 'de', 'fr')
+  tokens?: Record<string, string>; // Host colour tokens: CSS variable name to CSS colour
 }
 ```
+
+`tokens` is optional and carries the host's colour values for the displayed scheme (for example, `--primary` to an `oklch(...)` colour). The SDK passes these values through without applying or validating them.
 
 **Framework-specific subscription examples:**
 
