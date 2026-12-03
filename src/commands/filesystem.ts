@@ -13,6 +13,8 @@ export const FILESYSTEM_COMMANDS = {
   // Dialog commands
   /** Show save file dialog */
   saveFile: "extension_filesystem_save_file",
+  /** Show folder dialog and save several files into the chosen folder */
+  saveFiles: "extension_filesystem_save_files",
   /** Show open file dialog */
   openFile: "extension_filesystem_open_file",
   /** Show image in native viewer */

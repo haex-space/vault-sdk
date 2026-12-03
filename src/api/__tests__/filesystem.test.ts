@@ -39,4 +39,29 @@ describe("client.filesystem dialogs", () => {
     host.channel.port1.postMessage({ id: request.id, result: null });
     await expect(pending).resolves.toBeNull();
   });
+
+  it("send the files of saveFilesAsync as base64 and wait for the user", async () => {
+    const host = await connectedAsync({ timeout: 20 });
+    const nextRequest = host.nextRequest();
+    const pending = sdk!.filesystem.saveFilesAsync(
+      [
+        { fileName: "a.txt", data: new Uint8Array([104, 105]) },
+        { fileName: "b.bin", data: new Uint8Array([0, 255]) },
+      ],
+      { title: "Save" },
+    );
+    const request = await nextRequest;
+    expect(request.method).toBe("extension_filesystem_save_files");
+    expect(request.params).toEqual({
+      files: [
+        { fileName: "a.txt", data: "aGk=" },
+        { fileName: "b.bin", data: "AP8=" },
+      ],
+      title: "Save",
+    });
+    await waitAsync(80);
+    const result = { folder: "/docs", saved: [{ fileName: "a.txt", path: "/docs/a.txt" }], failed: [] };
+    host.channel.port1.postMessage({ id: request.id, result });
+    await expect(pending).resolves.toEqual(result);
+  });
 });
