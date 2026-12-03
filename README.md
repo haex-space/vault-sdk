@@ -399,7 +399,7 @@ Complete working examples for each framework:
 Each demo shows:
 - ✅ **Setup Hook System** - Proper initialization with table creation
 - ✅ Database operations (CREATE, INSERT, SELECT)
-- ✅ Application context subscription (theme & locale)
+- ✅ Application context subscription (theme & locale; `context.tokens` carries the host's colour values, data only)
 - ✅ Manifest loading
 - ✅ Framework-specific best practices
 
