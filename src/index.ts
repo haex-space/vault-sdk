@@ -9,6 +9,9 @@ export { KnownPath } from "./api/filesystem";
 export type {
   FileStat,
   DirEntry,
+  SaveFilesItem,
+  SaveFilesOptions,
+  SaveFilesResult,
   SelectFolderOptions,
   SelectFileOptions,
   KnownPaths,
