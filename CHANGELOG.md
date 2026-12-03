@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.0](https://github.com/haex-space/vault-sdk/compare/v6.1.0...v6.2.0) (2026-12-03)
+
+
+### Features
+
+* **types:** add optional tokens to ApplicationContext ([836a259](https://github.com/haex-space/vault-sdk/commit/836a2599421a03cd7ab2b288bc5276c368c6e1c3))
+
 ## [6.1.0](https://github.com/haex-space/vault-sdk/compare/v6.0.0...v6.1.0) (2026-12-02)
 
 
