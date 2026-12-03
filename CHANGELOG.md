@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.3.0](https://github.com/haex-space/vault-sdk/compare/v6.2.0...v6.3.0) (2026-12-03)
+
+
+### Features
+
+* **filesystem:** saveFilesAsync saves several files into a folder ([24e9bb2](https://github.com/haex-space/vault-sdk/commit/24e9bb27cc5628c9dfd92dd56dd583638555be16))
+
+
+### Bug Fixes
+
+* **filesystem:** export saveFiles types ([6bfc2dd](https://github.com/haex-space/vault-sdk/commit/6bfc2dd1ce3cc2dc1d854a0cb54ddec3780bf7e0))
+
 ## [6.2.0](https://github.com/haex-space/vault-sdk/compare/v6.1.0...v6.2.0) (2026-12-03)
 
 
