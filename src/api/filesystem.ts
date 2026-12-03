@@ -34,14 +34,34 @@ export interface SaveFileResult {
   success: boolean;
 }
 
+export interface SaveFilesItem {
+  /** Name of the file; folders in it are dropped, a taken name gets " (2)" */
+  fileName: string;
+  data: Uint8Array;
+}
+
+export interface SaveFilesOptions {
+  /** The title of the folder dialog */
+  title?: string;
+}
+
+export interface SaveFilesResult {
+  /** The folder the user chose */
+  folder: string;
+  saved: Array<{ fileName: string; path: string }>;
+  /** Files that could not be written; the others were saved */
+  failed: Array<{ fileName: string; error: string }>;
+}
+
 export interface OpenFileOptions {
   /**
-   * The filename for the temporary file
+   * The filename; its ending may be missing when `mimeType` names a type the host can show
    */
   fileName: string;
 
   /**
-   * Optional MIME type for the file
+   * The type of the file; the host takes the ending from it when the name has none.
+   * A `.pkpass` is offered to Wallet.
    */
   mimeType?: string;
 }
@@ -178,6 +198,30 @@ export class FilesystemAPI {
     );
 
     return result;
+  }
+
+  /**
+   * Lets the user choose one folder and saves every file into it under its own name (numbered
+   * when the name is taken, existing files are never overwritten). Nothing is packed.
+   * Waits for the user without the request timeout.
+   * Not available where there is no folder dialog (Android, iOS).
+   * @returns what was saved, or null if cancelled
+   */
+  async saveFilesAsync(
+    files: SaveFilesItem[],
+    options: SaveFilesOptions = {}
+  ): Promise<SaveFilesResult | null> {
+    return this.client.request<SaveFilesResult | null>(
+      FILESYSTEM_COMMANDS.saveFiles,
+      {
+        files: files.map((file) => ({
+          fileName: file.fileName,
+          data: arrayBufferToBase64(file.data),
+        })),
+        title: options.title,
+      },
+      { timeout: null },
+    );
   }
 
   /**
