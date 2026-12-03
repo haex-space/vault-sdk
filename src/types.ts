@@ -86,6 +86,12 @@ export interface ApplicationContext {
     | undefined;
   /** Unique device identifier (UUID) for multi-device sync */
   deviceId: string | undefined;
+  /**
+   * Colour token values of the host for the colour scheme shown: variable name (with `--`) to CSS
+   * colour, for example `{ "--primary": "oklch(0.628 0.137 237)" }`. Data only: the SDK applies
+   * nothing; an extension may use it or ignore it. Absent when the host does not send it.
+   */
+  tokens?: Record<string, string>;
 }
 
 // Search Types
