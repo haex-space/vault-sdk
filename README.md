@@ -1083,6 +1083,50 @@ if (first?.action === "mail.compose") openCompose(first.mail);
 
 A request waits 15 seconds for the extension; `take()` gives `null` when none waits.
 
+### A Backend for the Extension
+
+An extension can ship a backend: a WebAssembly component in its bundle that the host runs when the page calls it. It is for
+computation off the interface thread and for logic that does not depend on the page's code. The backend has no rights of its
+own: every request it makes is checked against the extension's permissions, exactly like the same request from the page.
+
+Declare it in `haextension/manifest.json`:
+
+```json
+{
+  "backend": {
+    "component": "backend/backend.wasm",
+    "world": "haex:backend@0.1.0",
+    "resources": { "wallClockMs": 5000, "memoryMiB": 128 }
+  }
+}
+```
+
+- `component` is a path in the bundle, ends in `.wasm`, and must be a file of the bundle.
+- `world` is the interface version the component was built for, of the form `haex:<name>@<major>.<minor>.<patch>`. The bundle
+  check only reads its form; which versions a host supports is the host's own business.
+- `resources` is optional and says what the extension would like per call (`wallClockMs`, `memoryMiB`, `fuel`, each a positive
+  integer). The host's own limits apply.
+
+The bundle check (`haex sign`, `haex verify`, and the host at install) refuses a block that breaks these rules with
+`manifest_invalid` and the rule named. It does not look inside the component: the host checks that it is a valid component that
+fits its interface, and refuses one that imports anything but `haex:backend/host`. Build for `wasm32-unknown-unknown` and turn
+the module into a component; a `wasm32-wasip2` build imports `wasi:` interfaces and is refused. `examples/backend-echo/` shows
+the whole way.
+
+Call it from the page:
+
+```ts
+const counts = await client.backend.call<{ words: number }>("parse", { text: "one two three" });
+```
+
+`call(operation, payload?)` takes the name of an operation and any JSON payload under 4 MiB once serialized, and returns the
+result. A call that fails rejects with a `BackendCallError` whose `class` says why: `no_backend`, `timeout`, `out_of_cpu`,
+`out_of_memory`, `result_too_large`, `busy`, `invalid_payload`, `invalid_result`, `backend_failure`, `cancelled` or
+`permission_denied`. Every call starts from a clean state and nothing in memory survives to the next, so keep state in the
+extension's storage or database. A request of the backend that needs a permission the manifest did not declare raises the usual
+prompt; the call ends, the client repeats it after the answer, so **make every request that may prompt before the first write,
+or make the writes idempotent.**
+
 ### Tools for the Host's Agent
 
 An extension can offer tools to the agent of its host, for example "count unread mails". Declare each
