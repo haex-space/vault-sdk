@@ -78,12 +78,12 @@ README.md                                  # the block, the interface version fo
 
 ## Decisions and findings
 
-- **D1 (needs the operator): the parameter key of the call.** `HaexVaultSdk.request` in native-window mode adds
+- **D1 (decided by the operator, 2026-12-04): the parameter key of the call.** `HaexVaultSdk.request` in native-window mode adds
   `publicKey` and `name` (the extension's own name) to every command's params, "the standard parameter name used by all
   extension commands". The host contract names the backend command `name`, so in that mode the extension's own name would
-  silently replace the command. In a frame (the host's only mode) nothing is added. Recommendation: the SDK sends the key
-  `command`, and the host contract and spec 110 follow in a small docs change. Until decided, tasks T009 and T010 name the
-  key as `command`; reverting is a one-word change.
+  silently replace the command. In a frame (the host's only mode) nothing is added. Decision: the SDK sends the key
+  `command`; the host's bridge contract, tasks and data model follow (haex-vault pull request #1267), and the component still
+  receives it as the `name` field of the invocation JSON, so the interface file is unchanged.
 - **D2: the error type.** `BackendCallError extends HaexVaultSdkError`, carrying `class` (from `details.class`), the numeric
   `code` of the host and the `message`. Errors that carry no class (a transport timeout) stay `HaexVaultSdkError`.
 - **D3: vectors.** The `backend` vectors come from the independent generator script, not from the crate, so the crate and

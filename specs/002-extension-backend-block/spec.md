@@ -9,7 +9,7 @@
 **Input**: haex-vault is adding a backend to extensions: a WebAssembly component in the bundle that the host runs when the
 extension's frame asks (host side: `haex-space/haex-vault` spec 110, "An extension can ship a backend"). This repository
 carries the two parts the host cannot: the bundle format learns the `backend` block of the manifest (checked in
-`haex-bundle`, used by the `haex` tool and by haex-vault), and the client gets `backend.call(name, payload)` over a new
+`haex-bundle`, used by the `haex` tool and by haex-vault), and the client gets `backend.call(command, payload)` over a new
 bridge method. A template for authors comes with it. Whether the component is a valid component is not checked here; the
 host does that.
 
@@ -81,8 +81,8 @@ repeats after a prompt, and turns each error class into an error object that car
 
 **Acceptance Scenarios**:
 
-1. **Given** a bridge that answers a result, **When** the frame calls `backend.call(name, payload)`, **Then** the
-   bridge receives the method `extension_backend_call` with `{name, payload}` and the function returns the result.
+1. **Given** a bridge that answers a result, **When** the frame calls `backend.call(command, payload)`, **Then** the
+   bridge receives the method `extension_backend_call` with `{command, payload}` and the function returns the result.
 2. **Given** a bridge that answers the prompt-required error, **When** the user answers and the host signals it,
    **Then** the call is repeated, up to the same limit as every other call.
 3. **Given** a bridge error whose `details.class` is one of `no_backend`, `timeout`, `out_of_cpu`, `out_of_memory`,
@@ -90,7 +90,7 @@ repeats after a prompt, and turns each error class into an error object that car
    **When** the call fails, **Then** the rejection carries that class, the numeric code and the message.
 4. **Given** a payload of 4 MiB or more once serialized, **When** the frame calls, **Then** the call is rejected before it
    is sent, with the class `invalid_payload`.
-5. **Given** a call with a missing or empty `name`, or one longer than 128 characters, **When** called, **Then** it is
+5. **Given** a call with a missing or empty `command`, or one longer than 128 characters, **When** called, **Then** it is
    rejected before it is sent, with the class `invalid_payload`.
 
 ---
@@ -142,13 +142,14 @@ that has the block, and a note on the one rule that is not obvious (requests tha
 - **FR-008**: The `haex` tool (its WebAssembly build) MUST refuse a bad block at signing, through the same function.
 - **FR-009**: The TypeScript manifest type MUST describe the block, and a manifest builder or validator in this repository,
   if one exists, MUST refuse the same blocks.
-- **FR-010**: The client MUST offer `backend.call(name, payload?)` that sends the bridge method `extension_backend_call`
-  with `{name, payload}` and returns the result.
+- **FR-010**: The client MUST offer `backend.call(command, payload?)` that sends the bridge method `extension_backend_call`
+  with `{command, payload}` and returns the result. The key is `command` and not `name`, because in native-window mode the
+  client adds the extension's own `name` to the params of every command.
 - **FR-011**: The client MUST repeat a call that the host answers with the prompt-required error, by the same mechanism
   and with the same limit as every other call.
 - **FR-012**: The client MUST turn a bridge error into a rejection that carries the numeric `code`, the `message` and the
   `class` from `details.class` when present.
-- **FR-013**: The client MUST reject, before sending, a `name` that is not a non-empty string of at most 128 characters
+- **FR-013**: The client MUST reject, before sending, a `command` that is not a non-empty string of at most 128 characters
   and a payload of 4 MiB or more once serialized, with the class `invalid_payload`.
 - **FR-014**: The repository MUST contain an example backend crate and its manifest, with a README that gives the build
   command and the author rule about requests that may prompt.
