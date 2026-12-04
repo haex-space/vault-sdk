@@ -97,8 +97,8 @@ repeats after a prompt, and turns each error class into an error object that car
 
 ### User Story 3 - An author can start from a working example (Priority: P2)
 
-An extension author finds, in the examples of this repository, a backend written in Rust for `wasm32-wasip2` that
-implements the host's interface, with a typed wrapper over the host call, an `echo` and a `parse` operation, a manifest
+An extension author finds, in the examples of this repository, a backend written in Rust for `wasm32-unknown-unknown`, turned
+into a component, that implements the host's interface, with a typed wrapper over the host call, an `echo`, a `parse` and a `count` operation, a manifest
 that has the block, and a note on the one rule that is not obvious (requests that may prompt go before the first write).
 
 **Why this priority**: It is not needed to ship the format and the client, but nobody can write a backend without it.
@@ -107,8 +107,8 @@ that has the block, and a note on the one rule that is not obvious (requests tha
 
 **Acceptance Scenarios**:
 
-1. **Given** the example crate, **When** built for `wasm32-wasip2` with the README's command, **Then** it produces a
-   component file.
+1. **Given** the example crate, **When** built for `wasm32-unknown-unknown` and turned into a component with the README's commands, **Then** it
+   produces a component file that imports only the host's interface (no `wasi:` import).
 2. **Given** that file and the example manifest, **When** packaged and verified with the tool, **Then** the bundle passes.
 
 ---
