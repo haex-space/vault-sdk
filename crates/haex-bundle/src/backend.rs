@@ -29,14 +29,16 @@ pub fn check_backend(backend: &JsonValue, files: &[SignedFile]) -> Result<(), St
     };
     if let Some(reason) = path_rule_violation(component) {
         return Err(format!(
-            "backend.component is not a valid bundle path ({reason})"
+            "backend.component {component:?} is not a valid bundle path ({reason})"
         ));
     }
     if !component.ends_with(".wasm") {
-        return Err("backend.component must end in .wasm".into());
+        return Err(format!("backend.component {component:?} must end in .wasm"));
     }
     if !files.iter().any(|file| file.path == component) {
-        return Err("backend.component is not a file of the bundle".into());
+        return Err(format!(
+            "backend.component {component:?} is not a file of the bundle"
+        ));
     }
 
     let Some(world) = block.get("world").and_then(JsonValue::as_str) else {
@@ -166,7 +168,8 @@ mod tests {
             let json = format!(r#"{{"component":"{path}","world":"haex:backend@0.1.0"}}"#);
             let error = check(&json).unwrap_err();
             assert!(
-                error.starts_with("backend.component is not a valid bundle path"),
+                error.starts_with("backend.component ")
+                    && error.contains(" is not a valid bundle path ("),
                 "{path}: {error}"
             );
         }
@@ -177,7 +180,7 @@ mod tests {
         let json = r#"{"component":"backend/other.txt","world":"haex:backend@0.1.0"}"#;
         assert_eq!(
             check(json).unwrap_err(),
-            "backend.component must end in .wasm"
+            r#"backend.component "backend/other.txt" must end in .wasm"#
         );
     }
 
@@ -186,7 +189,7 @@ mod tests {
         let json = r#"{"component":"backend/missing.wasm","world":"haex:backend@0.1.0"}"#;
         assert_eq!(
             check(json).unwrap_err(),
-            "backend.component is not a file of the bundle"
+            r#"backend.component "backend/missing.wasm" is not a file of the bundle"#
         );
     }
 
