@@ -86,7 +86,7 @@ function · US3 an author can start from a working example.
 
 - [x] T013 [P] Document the block in `README.md` (where manifests are described): the fields, the form of the interface version
       and that the host checks the component itself, plus `client.backend.call` with its error classes.
-- [ ] T014 Run `nix develop --command pnpm typecheck`, `pnpm test`, `pnpm lint`, and `cargo test` in `crates/haex-bundle`; run
+- [x] T014 Run `nix develop --command pnpm typecheck`, `pnpm test`, `pnpm lint`, and `cargo test` in `crates/haex-bundle`; run
       `graphify update .` after the code is in (AST only). Put the exact commands and results in the pull request.
 - [ ] T015 Open the pull request from `feat/backend-block` with `feat(bundle):` and `feat(client):` commits (release-please makes
       the minor version), merge with rebase-merge, let the release publish, and record the **full merge commit SHA** for
