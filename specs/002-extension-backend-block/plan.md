@@ -84,8 +84,10 @@ README.md                                  # the block, the interface version fo
   silently replace the command. In a frame (the host's only mode) nothing is added. Decision: the SDK sends the key
   `operation` (not `command`, which the client already uses for the bridge method); the host's bridge contract, tasks and data model follow (haex-vault pull request #1267), and the component still
   receives it as the `name` field of the invocation JSON, so the interface file is unchanged.
-- **D2: the error type.** `BackendCallError extends HaexVaultSdkError`, carrying `class` (from `details.class`), the numeric
-  `code` of the host and the `message`. Errors that carry no class (a transport timeout) stay `HaexVaultSdkError`.
+- **D2: the error type.** `BackendCallError extends Error`, carrying `class` (from `details.class`), the numeric `code` of the
+  host, the `message` and the `details`. It does not extend `HaexVaultSdkError`, whose `code` is a string enum for the client's own
+  errors; the host's answer arrives as a plain `{code, message, details}` object. Errors that carry no class (a transport
+  timeout, a disabled extension) stay exactly as `HaexVaultSdkError` or the host's object give them.
 - **D3: vectors.** The `backend` vectors come from the independent generator script, not from the crate, so the crate and
   the generator cannot agree on a mistake. Every rule of `contracts/manifest-backend.md` has one vector.
 - **D4: the example's interface file.** `examples/backend-echo/wit/world.wit` is a byte copy of the host's

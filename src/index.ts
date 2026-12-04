@@ -100,6 +100,8 @@ export type {
   MailNewMessagesEvent,
 } from "./types/mail";
 export { NotificationsAPI } from "./api/notifications";
+export { BackendAPI, BackendCallError } from "./api/backend";
+export type { BackendErrorClass } from "./api/backend";
 export { TabAPI } from "./api/tab";
 export { HeaderAPI } from "./api/header";
 export type {
@@ -208,6 +210,7 @@ export type {
   WebRequestOptions,
   WebResponse,
   RequestOptions,
+  BackendBlock,
 } from "./types";
 
 export {

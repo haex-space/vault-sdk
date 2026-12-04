@@ -36,6 +36,7 @@ export * from "./models";
 export * from "./peers";
 export * from "./mail";
 export * from "./notifications";
+export * from "./backend";
 
 // Re-export combined TAURI_COMMANDS for backwards compatibility
 import { DATABASE_COMMANDS } from "./database";
@@ -56,6 +57,7 @@ import { MODEL_COMMANDS } from "./models";
 import { PEER_COMMANDS } from "./peers";
 import { MAIL_COMMANDS } from "./mail";
 import { NOTIFICATION_COMMANDS } from "./notifications";
+import { BACKEND_COMMANDS } from "./backend";
 
 export const TAURI_COMMANDS = {
   database: DATABASE_COMMANDS,
@@ -76,6 +78,7 @@ export const TAURI_COMMANDS = {
   peers: PEER_COMMANDS,
   mail: MAIL_COMMANDS,
   notifications: NOTIFICATION_COMMANDS,
+  backend: BACKEND_COMMANDS,
 } as const;
 
 // Type helper to extract command string literals
