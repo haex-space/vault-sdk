@@ -1,0 +1,12 @@
+{
+  "name": "backend-echo",
+  "version": "0.1.0",
+  "displayName": "Backend echo",
+  "description": "An example extension with a backend: the page calls echo, parse and count.",
+  "entry": "index.html",
+  "permissions": {},
+  "backend": {
+    "component": "backend/backend.wasm",
+    "world": "haex:backend@0.1.0"
+  }
+}

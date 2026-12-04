@@ -1,0 +1,19 @@
+[package]
+name = "backend-echo"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "An example backend for a haextension: a WebAssembly component for the interface haex:backend@0.1.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Exact, because the generated bindings must match the interface file in `wit/`.
+wit-bindgen = "=0.64.0"
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
