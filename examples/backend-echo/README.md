@@ -43,9 +43,8 @@ wasm-tools component new target/wasm32-unknown-unknown/release/backend_echo.wasm
   -o extension/public/backend/backend.wasm
 ```
 
-`wasm-tools` is `cargo install wasm-tools --locked`. Linking for `wasm32-unknown-unknown` needs `lld`; the Nix
-devShell does not provide it for this target. Run the Rust build commands outside `nix develop` with the host's rustup
-toolchain, which provides `rust-lld`.
+`wasm-tools` is `cargo install wasm-tools --locked`. Linking for `wasm32-unknown-unknown` needs `lld`, which the Nix
+devShell provides through the `nix-rust` atom, so the build commands run in `nix develop`.
 
 ## Package and check
 
