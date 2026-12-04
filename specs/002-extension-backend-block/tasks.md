@@ -51,17 +51,17 @@ function · US3 an author can start from a working example.
       and the same header comment as `src/commands/notifications.ts` (permission: none of its own, naming convention), and
       export it from `src/commands/index.ts`.
 - [ ] T008 [P] [US2] Write `src/api/__tests__/backend.test.ts` first, with the harness of the other API tests
-      (`iframeHost.ts`): `call(command, payload)` sends `extension_backend_call` with the params of decision D1 and returns the
+      (`iframeHost.ts`): `call(operation, payload)` sends `extension_backend_call` with the params of decision D1 and returns the
       result; a host answer `1004` then `extension:permission-resolved` repeats the call and returns the second answer (SC-004;
       one repeat is enough, the limit is `permissionRetry`'s own); each class of the host contract (`no_backend`, `timeout`,
       `out_of_cpu`, `out_of_memory`, `result_too_large`, `busy`, `invalid_payload`, `invalid_result`, `backend_failure`,
       `cancelled`, `permission_denied`) rejects with a `BackendCallError` that has that `class`, the host's `code` and the
       message (SC-003); an answer without `details.class` rejects with a plain `HaexVaultSdkError`; a payload of 4 MiB or more
-      once serialized rejects with class `invalid_payload` and sends nothing; a `command` that is missing, empty, not a string or
+      once serialized rejects with class `invalid_payload` and sends nothing; an `operation` that is missing, empty, not a string or
       over 128 characters rejects the same way. See them fail.
 - [ ] T009 [US2] Create `src/api/backend.ts` with `BackendCallError` and `BackendAPI` (`constructor(client: HaexVaultSdk)`,
-      `call<T = unknown>(command: string, payload?: unknown): Promise<T>`), modelled on `NotificationsAPI`: validate first, then
-      `client.request(BACKEND_COMMANDS.call, { command, payload })` (D1), and rethrow a `HaexVaultSdkError` whose `details.class`
+      `call<T = unknown>(operation: string, payload?: unknown): Promise<T>`), modelled on `NotificationsAPI`: validate first, then
+      `client.request(BACKEND_COMMANDS.call, { operation, payload })` (D1), and rethrow a `HaexVaultSdkError` whose `details.class`
       is a string as a `BackendCallError`. Read how `sendPostMessage` in `src/client/transport.ts` builds the rejection from the
       host's `{code, message, details}` and use exactly what it gives. Make T008 pass.
 - [ ] T010 [US2] Wire it: in `src/client.ts` add `public readonly backend: BackendAPI;` next to `notifications` and
@@ -73,7 +73,7 @@ function · US3 an author can start from a working example.
 - [ ] T011 [P] [US3] Create `examples/backend-echo/` as its own Rust crate for `wasm32-wasip2`: `Cargo.toml` (crate type
       `cdylib`, `wit-bindgen` at an exact version), `wit/world.wit` (a byte copy of
       `haex-space/haex-vault@630ada726659f525fdf6977443ab7ba6a40dd052:specs/110-wasm-extension-backend/contracts/backend-world.wit`
-      with a comment naming that commit), `src/lib.rs` implementing `handle` with an `echo` and a `parse` command and a typed
+      with a comment naming that commit), `src/lib.rs` implementing `handle` with an `echo` and a `parse` operation and a typed
       wrapper over `host.call` for the 13 methods of the host's first backend list (read them from the host contract
       `bridge-backend.md` at the pinned commit), `manifest.json` with the `backend` block, and a `README.md` with the build
       command (`cargo build --release --target wasm32-wasip2`), how to package it with the `haex` tool, and the author rule:
