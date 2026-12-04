@@ -96,8 +96,7 @@ README.md                                  # the block, the interface version fo
 - **D5: what the example is built for.** `wasm32-unknown-unknown`, then turned into a component. A `wasm32-wasip2` build imports twelve
   `wasi:` interfaces from the standard library's runtime support, which the host's interface does not provide, so the host would
   refuse it. Measured with the example: the `unknown-unknown` component imports only `haex:backend/host@0.1.0` and ran against
-  a linker that provides that one import (wasmtime). The Nix devShell does not provide `lld` for this target; build with
-  the host rustup toolchain's `rust-lld` outside the devShell after installing `wasm32-unknown-unknown` with rustup.
+  a linker that provides that one import (wasmtime). The `nix-rust` atom (0.2.0) gives the devShell `lld` for this target.
 
 ## Complexity Tracking
 
