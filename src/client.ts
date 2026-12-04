@@ -36,6 +36,7 @@ import { ModelsAPI } from "./api/models";
 import { PeersAPI } from "./api/peers";
 import { MailAPI } from "./api/mail";
 import { NotificationsAPI } from "./api/notifications";
+import { BackendAPI } from "./api/backend";
 import { TabAPI } from "./api/tab";
 import { HeaderAPI } from "./api/header";
 import { DialogAPI } from "./api/dialog";
@@ -127,6 +128,7 @@ export class HaexVaultSdk {
   public readonly peers: PeersAPI;
   public readonly mail: MailAPI;
   public readonly notifications: NotificationsAPI;
+  public readonly backend: BackendAPI;
   public readonly tab: TabAPI;
   public readonly header: HeaderAPI;
   public readonly dialog: DialogAPI;
@@ -164,6 +166,7 @@ export class HaexVaultSdk {
     this.peers = new PeersAPI(this);
     this.mail = new MailAPI(this);
     this.notifications = new NotificationsAPI(this);
+    this.backend = new BackendAPI(this);
     this.tab = new TabAPI(this);
     this.header = new HeaderAPI(this);
     this.dialog = new DialogAPI(this);

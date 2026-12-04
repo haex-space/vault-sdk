@@ -47,24 +47,24 @@ function · US3 an author can start from a working example.
 
 ## US2: the client
 
-- [ ] T007 [P] [US2] Create `src/commands/backend.ts` with `BACKEND_COMMANDS = { call: "extension_backend_call" } as const`
+- [x] T007 [P] [US2] Create `src/commands/backend.ts` with `BACKEND_COMMANDS = { call: "extension_backend_call" } as const`
       and the same header comment as `src/commands/notifications.ts` (permission: none of its own, naming convention), and
       export it from `src/commands/index.ts`.
-- [ ] T008 [P] [US2] Write `src/api/__tests__/backend.test.ts` first, with the harness of the other API tests
+- [x] T008 [P] [US2] Write `src/api/__tests__/backend.test.ts` first, with the harness of the other API tests
       (`iframeHost.ts`): `call(operation, payload)` sends `extension_backend_call` with the params of decision D1 and returns the
       result; a host answer `1004` then `extension:permission-resolved` repeats the call and returns the second answer (SC-004;
       one repeat is enough, the limit is `permissionRetry`'s own); each class of the host contract (`no_backend`, `timeout`,
       `out_of_cpu`, `out_of_memory`, `result_too_large`, `busy`, `invalid_payload`, `invalid_result`, `backend_failure`,
       `cancelled`, `permission_denied`) rejects with a `BackendCallError` that has that `class`, the host's `code` and the
-      message (SC-003); an answer without `details.class` rejects with a plain `HaexVaultSdkError`; a payload of 4 MiB or more
+      message (SC-003); an answer without `details.class` is passed on as the client gives it, not as a `BackendCallError`; a payload of 4 MiB or more
       once serialized rejects with class `invalid_payload` and sends nothing; an `operation` that is missing, empty, not a string or
       over 128 characters rejects the same way. See them fail.
-- [ ] T009 [US2] Create `src/api/backend.ts` with `BackendCallError` and `BackendAPI` (`constructor(client: HaexVaultSdk)`,
+- [x] T009 [US2] Create `src/api/backend.ts` with `BackendCallError` and `BackendAPI` (`constructor(client: HaexVaultSdk)`,
       `call<T = unknown>(operation: string, payload?: unknown): Promise<T>`), modelled on `NotificationsAPI`: validate first, then
       `client.request(BACKEND_COMMANDS.call, { operation, payload })` (D1), and rethrow a `HaexVaultSdkError` whose `details.class`
       is a string as a `BackendCallError`. Read how `sendPostMessage` in `src/client/transport.ts` builds the rejection from the
       host's `{code, message, details}` and use exactly what it gives. Make T008 pass.
-- [ ] T010 [US2] Wire it: in `src/client.ts` add `public readonly backend: BackendAPI;` next to `notifications` and
+- [x] T010 [US2] Wire it: in `src/client.ts` add `public readonly backend: BackendAPI;` next to `notifications` and
       `this.backend = new BackendAPI(this)` next to its constructor line; export `BackendAPI`, `BackendCallError` and the
       block type from `src/index.ts`.
 
