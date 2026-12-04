@@ -72,7 +72,7 @@ function · US3 an author can start from a working example.
 
 - [x] T011 [P] [US3] Create `examples/backend-echo/` as its own Rust crate for `wasm32-unknown-unknown`, turned into a component: `Cargo.toml` (crate type
       `cdylib`, `wit-bindgen` at an exact version), `wit/world.wit` (the file
-      `haex-space/haex-vault@630ada726659f525fdf6977443ab7ba6a40dd052:specs/110-wasm-extension-backend/contracts/backend-world.wit`
+      `haex-space/haex-vault@83600f4b048cf2199d29baad5ce9cb630071d3e6:specs/110-wasm-extension-backend/contracts/backend-world.wit`
       unchanged, under a header that names that commit), `src/lib.rs` implementing `handle` with an `echo`, a `parse` and a `count` operation, the
       names of the 13 methods of the host's first backend list as constants and typed helpers for the five storage methods (the
       other methods go through `host::call`), an extension project (`extension/`, build output in `public/`, because the

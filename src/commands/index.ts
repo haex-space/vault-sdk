@@ -100,4 +100,5 @@ export type TauriCommand =
   | (typeof MODEL_COMMANDS)[keyof typeof MODEL_COMMANDS]
   | (typeof PEER_COMMANDS)[keyof typeof PEER_COMMANDS]
   | (typeof MAIL_COMMANDS)[keyof typeof MAIL_COMMANDS]
-  | (typeof NOTIFICATION_COMMANDS)[keyof typeof NOTIFICATION_COMMANDS];
+  | (typeof NOTIFICATION_COMMANDS)[keyof typeof NOTIFICATION_COMMANDS]
+  | (typeof BACKEND_COMMANDS)[keyof typeof BACKEND_COMMANDS];
