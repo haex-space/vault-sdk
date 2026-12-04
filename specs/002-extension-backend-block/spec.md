@@ -35,7 +35,7 @@ Three decisions from the host side shape this spec:
   must put requests that can prompt before the first write.
 
 References (immutable, as this repository's constitution asks): the host's contracts at
-`haex-space/haex-vault@630ada726659f525fdf6977443ab7ba6a40dd052`, paths
+`haex-space/haex-vault@83600f4b048cf2199d29baad5ce9cb630071d3e6`, paths
 `specs/110-wasm-extension-backend/contracts/manifest-backend.md`, `.../bridge-backend.md` and `.../backend-world.wit`.
 
 ## User Scenarios & Testing *(mandatory)*

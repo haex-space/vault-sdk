@@ -43,7 +43,9 @@ wasm-tools component new target/wasm32-unknown-unknown/release/backend_echo.wasm
   -o extension/public/backend/backend.wasm
 ```
 
-`wasm-tools` is `cargo install wasm-tools --locked`. Linking for `wasm32-unknown-unknown` needs `lld`.
+`wasm-tools` is `cargo install wasm-tools --locked`. Linking for `wasm32-unknown-unknown` needs `lld`; the Nix
+devShell does not provide it for this target. Run the Rust build commands outside `nix develop` with the host's rustup
+toolchain, which provides `rust-lld`.
 
 ## Package and check
 
@@ -70,6 +72,6 @@ exactly like the same request from the page, and a method outside that list answ
 ## The interface file
 
 `wit/world.wit` is a copy of the host's `backend-world.wit` at
-`haex-space/haex-vault@630ada726659f525fdf6977443ab7ba6a40dd052`
+`haex-space/haex-vault@83600f4b048cf2199d29baad5ce9cb630071d3e6`
 (`specs/110-wasm-extension-backend/contracts/backend-world.wit`); its first three lines name that commit and the rest is the
 file unchanged. `wit-bindgen` is pinned to an exact version in `Cargo.toml` because the generated bindings must match it.
