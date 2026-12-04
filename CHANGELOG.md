@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.4.0](https://github.com/haex-space/vault-sdk/compare/v6.3.0...v6.4.0) (2026-12-04)
+
+
+### Features
+
+* **bundle:** check the backend block of the manifest ([65d0713](https://github.com/haex-space/vault-sdk/commit/65d0713a0b130346eb6b8284871128960d72863b))
+* **bundle:** name the component in the backend block errors ([3476592](https://github.com/haex-space/vault-sdk/commit/3476592d244d04648fd3f890311ae19990ac100d))
+* **client:** backend.call runs an operation of the extension's backend ([2d6daca](https://github.com/haex-space/vault-sdk/commit/2d6daca4ba84d39dddd94b727b1c54ab39e69603))
+* **examples:** backend-echo, an extension backend as a WebAssembly component ([db0e772](https://github.com/haex-space/vault-sdk/commit/db0e772199e1fd9e64805c867b2e899fed465cd1))
+* **types:** the backend block of the extension manifest ([3d0419b](https://github.com/haex-space/vault-sdk/commit/3d0419b1d7f6ef67f7c1421522153b81aa9a2b86))
+
+
+### Bug Fixes
+
+* **backend:** align SDK contract with host ([7e2ea0c](https://github.com/haex-space/vault-sdk/commit/7e2ea0cb3b4677b165e446d1d052da8c397f4065))
+
 ## [6.3.0](https://github.com/haex-space/vault-sdk/compare/v6.2.0...v6.3.0) (2026-12-03)
 
 
