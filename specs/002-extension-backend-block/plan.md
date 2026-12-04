@@ -20,7 +20,8 @@ Two small changes and one example, in this order:
    (`withPermissionRetry`), so `backend.call` needs no retry code of its own; it adds the argument checks and the error
    type. The manifest type gets the block; `readManifest` already spreads every field the developer wrote, so the block
    reaches the signed manifest without a change there.
-3. **Example**: `examples/backend-echo/`, a Rust crate for `wasm32-wasip2` with its manifest and README.
+3. **Example**: `examples/backend-echo/`, a Rust crate for `wasm32-unknown-unknown`, turned into a component, with its extension project and README. Not
+   `wasm32-wasip2`: that target's standard library imports `wasi:` interfaces the host's interface does not provide.
 
 ## Technical Context
 
@@ -90,8 +91,12 @@ README.md                                  # the block, the interface version fo
   timeout, a disabled extension) stay exactly as `HaexVaultSdkError` or the host's object give them.
 - **D3: vectors.** The `backend` vectors come from the independent generator script, not from the crate, so the crate and
   the generator cannot agree on a mistake. Every rule of `contracts/manifest-backend.md` has one vector.
-- **D4: the example's interface file.** `examples/backend-echo/wit/world.wit` is a byte copy of the host's
-  `backend-world.wit` at the pinned commit; a comment at its top names the commit.
+- **D4: the example's interface file.** `examples/backend-echo/wit/world.wit` is the host's
+  `backend-world.wit` at the pinned commit, unchanged, under a three-line header that names the commit.
+- **D5: what the example is built for.** `wasm32-unknown-unknown`, then turned into a component. A `wasm32-wasip2` build imports twelve
+  `wasi:` interfaces from the standard library's runtime support, which the host's interface does not provide, so the host would
+  refuse it. Measured with the example: the `unknown-unknown` component imports only `haex:backend/host@0.1.0` and ran against
+  a linker that provides that one import (wasmtime). The `nix-rust` atom gives the devShell `lld` for this target.
 
 ## Complexity Tracking
 

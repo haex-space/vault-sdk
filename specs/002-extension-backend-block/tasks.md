@@ -70,15 +70,16 @@ function · US3 an author can start from a working example.
 
 ## US3: the example
 
-- [ ] T011 [P] [US3] Create `examples/backend-echo/` as its own Rust crate for `wasm32-wasip2`: `Cargo.toml` (crate type
-      `cdylib`, `wit-bindgen` at an exact version), `wit/world.wit` (a byte copy of
+- [x] T011 [P] [US3] Create `examples/backend-echo/` as its own Rust crate for `wasm32-unknown-unknown`, turned into a component: `Cargo.toml` (crate type
+      `cdylib`, `wit-bindgen` at an exact version), `wit/world.wit` (the file
       `haex-space/haex-vault@630ada726659f525fdf6977443ab7ba6a40dd052:specs/110-wasm-extension-backend/contracts/backend-world.wit`
-      with a comment naming that commit), `src/lib.rs` implementing `handle` with an `echo` and a `parse` operation and a typed
-      wrapper over `host.call` for the 13 methods of the host's first backend list (read them from the host contract
-      `bridge-backend.md` at the pinned commit), `manifest.json` with the `backend` block, and a `README.md` with the build
-      command (`cargo build --release --target wasm32-wasip2`), how to package it with the `haex` tool, and the author rule:
+      unchanged, under a header that names that commit), `src/lib.rs` implementing `handle` with an `echo`, a `parse` and a `count` operation, the
+      names of the 13 methods of the host's first backend list as constants and typed helpers for the five storage methods (the
+      other methods go through `host::call`), an extension project (`extension/`, build output in `public/`, because the
+      repository's `.gitignore` ignores `dist/`) with the manifest that has the `backend` block, and a `README.md` with the
+      build commands (`cargo build --release --target wasm32-unknown-unknown`, then `wasm-tools component new`), how to package it with the `haex` tool, and the author rule:
       requests that may prompt go before the first write, because a prompt ends the call and the caller repeats it.
-- [ ] T012 [US3] Build the example with the README's command and package it with the tool; the bundle verifies (SC-005).
+- [x] T012 [US3] Build the example with the README's command and package it with the tool; the bundle verifies (SC-005).
       Record the command and the result in the pull request.
 
 ## Documentation, gates, pull request
