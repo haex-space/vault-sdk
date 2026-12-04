@@ -7,6 +7,7 @@
 //! `scripts/generate-bundle-vectors.mjs` and pin every error kind.
 
 pub mod archive;
+pub mod backend;
 pub mod error;
 pub mod format;
 pub mod jcs;

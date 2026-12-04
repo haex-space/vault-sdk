@@ -19,13 +19,13 @@ function · US3 an author can start from a working example.
 
 ## US1: the format checks the block
 
-- [ ] T002 [P] [US1] Write the inline tests of `crates/haex-bundle/src/backend.rs` first (a `#[cfg(test)]` module as in
+- [x] T002 [P] [US1] Write the inline tests of `crates/haex-bundle/src/backend.rs` first (a `#[cfg(test)]` module as in
       `openers.rs`): a valid block passes; not an object; an unknown key in the block and in `resources`; `component` missing,
       not a string, breaking the path rule (use `path_rule_violation` of `format.rs`), not ending `.wasm`, not a file of the
       given `files`; `world` missing or off the pattern `^haex:[a-z][a-z0-9-]*@\d+\.\d+\.\d+$` (write the check by hand, no
       regex dependency); a resource that is 0, negative, a string, a boolean, null, an array or an object (the format's JSON has no fractions: `jcs.rs`); an empty `resources`. See them
       fail.
-- [ ] T003 [US1] Create `crates/haex-bundle/src/backend.rs` with
+- [x] T003 [US1] Create `crates/haex-bundle/src/backend.rs` with
       `pub fn check_backend(backend: &JsonValue, files: &[SignedFile]) -> Result<(), String>` (the error names the first broken
       rule, like `check_openers`), add `pub mod backend;` to `lib.rs`, and call it in `assert_valid_manifest` of `verify.rs`
       right after `check_openers`, for a field that is present and not `null`. Make T002 pass.

@@ -272,6 +272,9 @@ fn assert_valid_manifest(
     if let Some(openers) = field("openers") {
         crate::openers::check_openers(openers).map_err(invalid)?;
     }
+    if let Some(backend) = field("backend") {
+        crate::backend::check_backend(backend, files).map_err(invalid)?;
+    }
     Ok(())
 }
 
