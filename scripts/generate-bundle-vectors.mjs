@@ -220,6 +220,19 @@ const toolsManifest = (tools) => minimalManifest({ tools });
 /** The manifest's `openers` block (haex-vault spec 063, contracts/manifest-openers.md). */
 const openersManifest = (openers) => minimalManifest({ openers });
 
+/**
+ * The manifest's `backend` block (haex-vault spec 110, contracts/manifest-backend.md; vault-sdk spec 002). The
+ * format checks the shape and that `component` is a file of the bundle; it does not look inside the file, so
+ * the stand-in below is enough.
+ */
+const backendManifest = (backend) => minimalManifest({ backend });
+const BACKEND_BLOCK = { component: "backend/backend.wasm", world: "haex:backend@0.1.0" };
+const backendFiles = (...more) => [
+  ...minimalFiles(),
+  file("backend/backend.wasm", "not a real component: the format does not look inside\n"),
+  ...more,
+];
+
 /** Same as minimal, plus two scripts used by the tamper vectors. */
 const scriptFiles = () => [
   ...minimalFiles(),
@@ -475,6 +488,34 @@ const VECTORS = [
     buildBundle({ files: minimalFiles(), manifest: openersManifest([`a.${"b".repeat(31)}`]) })],
   ["bad-openers-duplicate", { kind: "manifest_invalid" }, "mail.compose twice", () =>
     buildBundle({ files: minimalFiles(), manifest: openersManifest(["mail.compose", "mail.compose"]) })],
+  ["good-backend", null, "backend block with a component in the bundle, an interface version and a resource request", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest({ ...BACKEND_BLOCK,
+      resources: { wallClockMs: 5000, memoryMiB: 128, fuel: 2000000000 } }) })],
+  ["good-backend-null", null, "backend is null, read as no block", () =>
+    buildBundle({ files: minimalFiles(), manifest: backendManifest(null) })],
+  ["bad-backend-not-object", { kind: "manifest_invalid" }, "backend is an array, not an object", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest([]) })],
+  ["bad-backend-unknown-key", { kind: "manifest_invalid" }, "backend has a key the block does not know", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest({ ...BACKEND_BLOCK, extra: 1 }) })],
+  ["bad-backend-component-missing", { kind: "manifest_invalid" }, "backend has no component", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest({ world: BACKEND_BLOCK.world }) })],
+  ["bad-backend-component-path", { kind: "manifest_invalid" }, "backend component ../backend.wasm breaks the bundle path rule", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest({ ...BACKEND_BLOCK, component: "../backend.wasm" }) })],
+  ["bad-backend-component-extension", { kind: "manifest_invalid" }, "backend component is a file of the bundle but does not end in .wasm", () =>
+    buildBundle({ files: backendFiles(file("backend/readme.txt", "x\n")),
+      manifest: backendManifest({ ...BACKEND_BLOCK, component: "backend/readme.txt" }) })],
+  ["bad-backend-component-not-in-bundle", { kind: "manifest_invalid" }, "backend component backend/missing.wasm is not a file of the bundle", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest({ ...BACKEND_BLOCK, component: "backend/missing.wasm" }) })],
+  ["bad-backend-world-missing", { kind: "manifest_invalid" }, "backend has no interface version", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest({ component: BACKEND_BLOCK.component }) })],
+  ["bad-backend-world-form", { kind: "manifest_invalid" }, "backend world backend@0.1.0 is not of the form haex:<name>@<major>.<minor>.<patch>", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest({ ...BACKEND_BLOCK, world: "backend@0.1.0" }) })],
+  ["bad-backend-resources-unknown-key", { kind: "manifest_invalid" }, "backend resources has a key the block does not know", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest({ ...BACKEND_BLOCK, resources: { cpuMs: 5 } }) })],
+  ["bad-backend-resource-zero", { kind: "manifest_invalid" }, "backend resource fuel is 0, not a positive integer", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest({ ...BACKEND_BLOCK, resources: { fuel: 0 } }) })],
+  ["bad-backend-resource-string", { kind: "manifest_invalid" }, "backend resource memoryMiB is a string, not a positive integer", () =>
+    buildBundle({ files: backendFiles(), manifest: backendManifest({ ...BACKEND_BLOCK, resources: { memoryMiB: "big" } }) })],
   ["bad-weak-key", { kind: "manifest_invalid" },
     "manifest and signature.json both name the small-order identity point as publicKey", () =>
       buildBundle({ files: minimalFiles(), manifest: minimalManifest({ publicKey: WEAK_PUBLIC_KEY }),

@@ -29,14 +29,14 @@ function · US3 an author can start from a working example.
       `pub fn check_backend(backend: &JsonValue, files: &[SignedFile]) -> Result<(), String>` (the error names the first broken
       rule, like `check_openers`), add `pub mod backend;` to `lib.rs`, and call it in `assert_valid_manifest` of `verify.rs`
       right after `check_openers`, for a field that is present and not `null`. Make T002 pass.
-- [ ] T004 [P] [US1] Add the vectors to `scripts/generate-bundle-vectors.mjs`: one valid bundle with a block; and one per rule
+- [x] T004 [P] [US1] Add the vectors to `scripts/generate-bundle-vectors.mjs`: one valid bundle with a block; and one per rule
       of scenarios 1.2 to 1.5 (not an object, unknown key in the block, unknown key in `resources`, component not in the
       bundle, component with a bad path, component not ending `.wasm`, `world` off the pattern, a resource of 0 or a string); plus a
       bundle with `"backend": null`. Add their entries to `test-vectors/bundles/expected.json` (`valid: false`, kind
       `manifest_invalid`, the path where the format gives one), describe each rule in `test-vectors/bundles/README.md`, raise
       the lower bound in `crates/haex-bundle/tests/vectors.rs` (`expected.len() >= 56`) to the new count, and run
       `node scripts/generate-bundle-vectors.mjs`.
-- [ ] T005 [US1] Run `cargo test` in `crates/haex-bundle` and the repository's WebAssembly build and its tests (see
+- [x] T005 [US1] Run `cargo test` in `crates/haex-bundle` and the repository's WebAssembly build and its tests (see
       `scripts/build-wasm.mjs`, `src/bundle/__tests__`): the old vectors still verify exactly as before (SC-002) and the new
       ones give their outcome through both the crate and the WebAssembly build (SC-001).
 - [ ] T006 [P] [US1] In `src/types.ts` add `BackendBlock` (`component: string`, `world: string`, `resources?: {wallClockMs?,
