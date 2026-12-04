@@ -39,7 +39,7 @@ function · US3 an author can start from a working example.
 - [x] T005 [US1] Run `cargo test` in `crates/haex-bundle` and the repository's WebAssembly build and its tests (see
       `scripts/build-wasm.mjs`, `src/bundle/__tests__`): the old vectors still verify exactly as before (SC-002) and the new
       ones give their outcome through both the crate and the WebAssembly build (SC-001).
-- [ ] T006 [P] [US1] In `src/types.ts` add `BackendBlock` (`component: string`, `world: string`, `resources?: {wallClockMs?,
+- [x] T006 [P] [US1] In `src/types.ts` add `BackendBlock` (`component: string`, `world: string`, `resources?: {wallClockMs?,
       memoryMiB?, fuel?: number}`) and `backend?: BackendBlock | null` on `ExtensionManifest`, with doc comments that say what
       the host checks and the format does not. Test in `src/__tests__/manifestBackend.test.ts`: `readManifest` keeps the block
       from a temporary `manifest.json` (it spreads `parsed`); a type-level case (`@ts-expect-error`) that an unknown key is

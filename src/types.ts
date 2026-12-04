@@ -380,6 +380,31 @@ export interface ManifestI18nEntry {
 export type ManifestToolEffect = "read" | "change" | "destructive";
 
 /**
+ * The backend an extension ships: a WebAssembly component in the bundle that the host runs when the
+ * extension's frame calls `client.backend.call` (haex-vault spec 110, `contracts/manifest-backend.md`).
+ * The bundle check enforces the shape: `component` is a bundle path ending in `.wasm` that names a file of
+ * the bundle, `world` has the form `haex:<name>@<major>.<minor>.<patch>`, and every key of `resources` is
+ * a positive integer. It does not look inside the component and does not know which interface versions a
+ * host supports: the host refuses a component that is not valid or does not fit, and a version it does not
+ * list. `resources` is what the extension would like; the host's own limits apply.
+ */
+export interface BackendBlock {
+  /** Path of the component inside the bundle, for example `backend/backend.wasm`. */
+  component: string;
+  /** The interface version the component was built for, for example `haex:backend@0.1.0`. */
+  world: string;
+  /** What the extension would like per call. */
+  resources?: {
+    /** Wall-clock time in milliseconds. */
+    wallClockMs?: number;
+    /** Memory in MiB. */
+    memoryMiB?: number;
+    /** CPU, as the host counts it (wasm fuel). */
+    fuel?: number;
+  };
+}
+
+/**
  * A tool an extension offers to the agent of its host, declared in the signed manifest and served
  * by `sdk.tools` (haex-vault spec 018, `contracts/manifest-tools.md`). The bundle check enforces the
  * limits: a name of `[a-z][a-z0-9_]{0,31}`, titles of 1–80 characters, a description of 1–1024,
@@ -449,6 +474,11 @@ export interface ExtensionManifest {
    * ignored. Registering grants no access.
    */
   openers?: string[] | null;
+  /**
+   * The backend the extension ships (haex-vault spec 110): a WebAssembly component in the bundle that
+   * the host runs when the frame calls `client.backend.call`. Absent or `null`: no backend.
+   */
+  backend?: BackendBlock | null;
 }
 
 // Config Types
