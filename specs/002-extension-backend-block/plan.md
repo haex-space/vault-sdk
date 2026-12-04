@@ -82,7 +82,7 @@ README.md                                  # the block, the interface version fo
   `publicKey` and `name` (the extension's own name) to every command's params, "the standard parameter name used by all
   extension commands". The host contract names the backend command `name`, so in that mode the extension's own name would
   silently replace the command. In a frame (the host's only mode) nothing is added. Decision: the SDK sends the key
-  `command`; the host's bridge contract, tasks and data model follow (haex-vault pull request #1267), and the component still
+  `operation` (not `command`, which the client already uses for the bridge method); the host's bridge contract, tasks and data model follow (haex-vault pull request #1267), and the component still
   receives it as the `name` field of the invocation JSON, so the interface file is unchanged.
 - **D2: the error type.** `BackendCallError extends HaexVaultSdkError`, carrying `class` (from `details.class`), the numeric
   `code` of the host and the `message`. Errors that carry no class (a transport timeout) stay `HaexVaultSdkError`.
