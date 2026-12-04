@@ -1,0 +1,4 @@
+/target/
+/extension/public/backend/
+*.xt
+/extension/haextension/private.key
