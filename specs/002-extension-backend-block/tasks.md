@@ -23,7 +23,7 @@ function · US3 an author can start from a working example.
       `openers.rs`): a valid block passes; not an object; an unknown key in the block and in `resources`; `component` missing,
       not a string, breaking the path rule (use `path_rule_violation` of `format.rs`), not ending `.wasm`, not a file of the
       given `files`; `world` missing or off the pattern `^haex:[a-z][a-z0-9-]*@\d+\.\d+\.\d+$` (write the check by hand, no
-      regex dependency); a resource that is not a positive integer or does not fit in `u64`; an empty `resources`. See them
+      regex dependency); a resource that is 0, negative, a string, a boolean, null, an array or an object (the format's JSON has no fractions: `jcs.rs`); an empty `resources`. See them
       fail.
 - [ ] T003 [US1] Create `crates/haex-bundle/src/backend.rs` with
       `pub fn check_backend(backend: &JsonValue, files: &[SignedFile]) -> Result<(), String>` (the error names the first broken
@@ -31,7 +31,7 @@ function · US3 an author can start from a working example.
       right after `check_openers`, for a field that is present and not `null`. Make T002 pass.
 - [ ] T004 [P] [US1] Add the vectors to `scripts/generate-bundle-vectors.mjs`: one valid bundle with a block; and one per rule
       of scenarios 1.2 to 1.5 (not an object, unknown key in the block, unknown key in `resources`, component not in the
-      bundle, component with a bad path, component not ending `.wasm`, `world` off the pattern, a non-integer resource); plus a
+      bundle, component with a bad path, component not ending `.wasm`, `world` off the pattern, a resource of 0 or a string); plus a
       bundle with `"backend": null`. Add their entries to `test-vectors/bundles/expected.json` (`valid: false`, kind
       `manifest_invalid`, the path where the format gives one), describe each rule in `test-vectors/bundles/README.md`, raise
       the lower bound in `crates/haex-bundle/tests/vectors.rs` (`expected.len() >= 56`) to the new count, and run

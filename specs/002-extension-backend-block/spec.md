@@ -134,8 +134,8 @@ that has the block, and a note on the one rule that is not obvious (requests tha
   optional object `resources`. A key outside these, in the block or in `resources`, MUST be refused.
 - **FR-003**: `component` MUST satisfy the bundle path rule, end in `.wasm`, and name a file of the bundle.
 - **FR-004**: `world` MUST match `^haex:[a-z][a-z0-9-]*@\d+\.\d+\.\d+$`. Which worlds a host supports MUST NOT be checked.
-- **FR-005**: `resources` MAY contain `wallClockMs`, `memoryMiB` and `fuel`, each a positive integer that fits in an
-  unsigned 64-bit integer; any other key MUST be refused.
+- **FR-005**: `resources` MAY contain `wallClockMs`, `memoryMiB` and `fuel`, each a positive integer (the format's JSON has
+  integers only, up to 2^53 - 1, so a fraction or a larger number never reaches this check); any other key MUST be refused.
 - **FR-006**: Every refusal MUST use the existing manifest-invalid kind, name the first rule that is broken, and name the
   path where the format already does (the component path, the manifest path, the resource key).
 - **FR-007**: A manifest without the block, or with `null`, MUST be verified exactly as before.
