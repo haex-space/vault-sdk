@@ -1,36 +1,21 @@
-"""Ledger of review findings across repeated reviews of one branch or pull request.
+"""Ledger of review findings on a branch or pull request.
 
-A reviewer that runs again on the same branch must not raise what the author
-fixed or the operator rejected. This script keeps the findings of each branch in
-the Git directory (``<git-common-dir>/review-state/<scope>.json``), shared by
-all worktrees of a clone and never part of the working tree or of a commit.
+It keeps findings in ``<git-common-dir>/review-state/<scope>.json``, shared by
+worktrees and outside commits, so reviews do not repeat fixed or rejected issues.
+Commands are ``reconcile``, ``prior``, ``record``, ``link``, ``threads``,
+``reject``, ``fix``, ``reopen``, ``status`` and ``forget``. Reconcile, record and
+threads require a clean tree unless ``--allow-dirty``; record also requires HEAD
+to match the reviewed commit before and after reading findings.
 
-Commands (all print JSON, except ``status``):
-
-    reconcile            mark open findings whose code is gone as fixed
-    prior                what an earlier review found, for the next reviewer
-    record --reviewed SHA   read a JSON array of findings on stdin, sort them
-    link ID --thread T   remember the review thread a finding was posted as
-    threads              read the state of those threads on stdin: a thread the
-                         author resolved closes its finding
-    reject ID --reason   a person rejects a finding; it is not reported again
-    fix ID               a person marks a finding fixed
-    reopen ID            take a fixed or rejected finding back
-    status               the ledger as one line per finding
-    forget               delete the ledger of this scope
-
-``reconcile``, ``record`` and ``threads`` compare findings with the files, so
-they refuse a working tree with uncommitted changes (``--allow-dirty``); and
-``record`` refuses when HEAD is not the commit the review was made against.
-
-A finding is identified by its file and its ``anchor``: the verbatim source
-lines it concerns, compared with whitespace and blank lines ignored. The line
-numbers and the wording may change between runs; the anchor decides.
+A finding is identified by its file and verbatim ``anchor`` lines, normalized
+for whitespace; line numbers and wording may change between reviews.
 """
 
+# Wrapped at 100 columns and left alone by formatters: this file is delivered into
+# repositories whose ruff is configured for 88, 100 or other line lengths.
+# fmt: off
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
 import os
@@ -41,6 +26,8 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from ledger_lock import ledger_lock
 
 SCHEMA_VERSION = 1
 DEFAULT_MIN_CONFIDENCE = 7
@@ -104,7 +91,13 @@ def normalize(text: str) -> list[str]:
     return [line for line in lines if line]
 
 
-def fingerprint(file: str, anchor: list[str]) -> str:
+def fingerprint(file: str, anchor: list[str], title: str, details: str) -> str:
+    identity = json.dumps([file, anchor, title, details], ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(identity.encode()).hexdigest()[:16]
+
+
+def _legacy_fingerprint(file: str, anchor: list[str]) -> str:
+    """Fingerprint used by version 1 ledgers, which matched only file and anchor."""
     return hashlib.sha256("\n".join([file, *anchor]).encode()).hexdigest()[:16]
 
 
@@ -136,7 +129,10 @@ def anchor_present(file: str, anchor: list[str]) -> bool:
         return False
     lines = normalize(path.read_text(encoding="utf-8", errors="replace"))
     size = len(anchor)
-    return any(lines[i : i + size] == anchor for i in range(len(lines) - size + 1))
+    matches = sum(lines[i : i + size] == anchor for i in range(len(lines) - size + 1))
+    if matches > 1:
+        raise LedgerError(f"{file}: anchor matches multiple locations; add more context")
+    return matches == 1
 
 
 def load(path: Path, scope: str | None) -> dict[str, Any]:
@@ -201,13 +197,26 @@ def parse_finding(raw: Any, index: int) -> dict[str, Any]:
         raise LedgerError(
             f"{where}: `start_line` and `end_line` must be lines, end not before start"
         )
-    _repo_file(file)  # refuses a path that leaves the repository
+    root = Path(_git("rev-parse", "--show-toplevel")).resolve()
+    path = (root / file).resolve()
+    if not path.is_relative_to(root):
+        raise LedgerError(f"{file}: path leaves the repository")
+    file = path.relative_to(root).as_posix()
+    path = path if path.is_file() else None
+    if path is not None:
+        try:
+            _git("ls-files", "--error-unmatch", "--", file)
+        except LedgerError as error:
+            raise LedgerError(f"{file}: finding anchors must refer to a tracked file") from error
+        anchor_present(file, anchor)
+    title = _require(raw, "title", str, where)
+    details = _require(raw, "details", str, where)
     return {
         "file": file,
         "anchor": anchor,
-        "fingerprint": fingerprint(file, anchor),
-        "title": _require(raw, "title", str, where),
-        "details": _require(raw, "details", str, where),
+        "fingerprint": fingerprint(file, anchor, title, details),
+        "title": title,
+        "details": details,
         "tag": raw["tag"],
         "severity": severity,
         "confidence": confidence,
@@ -240,12 +249,11 @@ def _resolve(
 
 
 def reconcile(ledger: dict[str, Any]) -> dict[str, Any]:
-    fixed = []
+    needs_review = []
     for entry in ledger["findings"]:
         if entry["status"] == OPEN and not anchor_present(entry["file"], entry["anchor"]):
-            _resolve(ledger, entry, FIXED, "reconcile", "the code the finding concerns is gone")
-            fixed.append(_summary(entry))
-    return {"fixed": fixed}
+            needs_review.append(_summary(entry))
+    return {"needs_review": needs_review}
 
 
 def prior(ledger: dict[str, Any]) -> dict[str, Any]:
@@ -273,7 +281,13 @@ def record(
         if finding["confidence"] < min_confidence:
             out["below_threshold"] += 1
             continue
-        known = {e["fingerprint"]: e for e in entries}
+        known: dict[str, dict[str, Any]] = {}
+        for existing in entries:
+            identities = [existing["fingerprint"], *existing.get("aliases", [])]
+            if existing["title"] == finding["title"] and existing["details"] == finding["details"]:
+                identities.append(_legacy_fingerprint(existing["file"], existing["anchor"]))
+            for identity in identities:
+                known.setdefault(identity, existing)
         entry = (
             _find(ledger, finding["matches"])
             if finding["matches"]
@@ -292,15 +306,23 @@ def record(
                 "seen": 0,
             }
             entry["thread"] = None
+            entry["aliases"] = []
             entries.append(entry)
             bucket = "new"
         elif entry["status"] == REJECTED:
             bucket = "suppressed"
         elif entry["status"] == FIXED:
             entry["status"], entry["reopened"], bucket = OPEN, entry["reopened"] + 1, "reopened"
+            entry.pop("resolution", None)
+            entry["thread"] = None
         else:
             bucket = "still_open"
         # The wording stays as it was first reported; only where the code is moves on.
+        previous_fingerprint = entry.get("fingerprint")
+        if previous_fingerprint and previous_fingerprint != finding["fingerprint"]:
+            aliases = entry.setdefault("aliases", [])
+            if previous_fingerprint not in aliases:
+                aliases.append(previous_fingerprint)
         entry.update(
             {k: finding[k] for k in ("file", "anchor", "fingerprint", "start_line", "end_line")}
         )
@@ -369,114 +391,7 @@ def apply_threads(ledger: dict[str, Any], states: list[dict[str, Any]]) -> dict[
     return out
 
 
-def _person(args: argparse.Namespace) -> str:
-    return args.by or _git_config("user.name") or "operator"
-
-
-def _status_lines(ledger: dict[str, Any]) -> str:
-    rows = [f"scope {ledger['scope']}, round {ledger['round']}"]
-    for e in ledger["findings"]:
-        why = (
-            f" ({e['resolution']['by']}: {e['resolution']['reason']})"
-            if e.get("resolution")
-            else ""
-        )
-        where = f"{e['file']}:{e['start_line']}"
-        rows.append(f"{e['id']}  {e['status']:<8} s{e['severity']} {where}  {e['title']}{why}")
-    return "\n".join(rows)
-
-
-def build_parser() -> argparse.ArgumentParser:
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--scope", help="ledger name; default: the current branch")
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("prior", "status", "forget"):
-        sub.add_parser(name, parents=[common])
-    for name in ("reconcile", "record", "threads"):
-        cmd = sub.add_parser(name, parents=[common])
-        cmd.add_argument(
-            "--allow-dirty", action="store_true", help="compare with files that are not committed"
-        )
-        if name == "record":
-            cmd.add_argument("--min-confidence", type=int, default=DEFAULT_MIN_CONFIDENCE)
-            cmd.add_argument(
-                "--reviewed",
-                required=True,
-                metavar="SHA",
-                help="the commit the review was made against",
-            )
-    lnk = sub.add_parser("link", parents=[common])
-    lnk.add_argument("id")
-    lnk.add_argument("--thread", required=True)
-    for name in ("reject", "fix", "reopen"):
-        cmd = sub.add_parser(name, parents=[common])
-        cmd.add_argument("id")
-        cmd.add_argument("--by", help="who decided; default: git user.name")
-        if name != "reopen":
-            cmd.add_argument("--reason", required=name == "reject", default="")
-    return parser
-
-
-def _stdin_json() -> Any:
-    try:
-        return json.load(sys.stdin)
-    except ValueError as error:
-        raise LedgerError(f"stdin is not JSON: {error}") from error
-
-
-def run(args: argparse.Namespace) -> Any:
-    path = _ledger_path(args.scope)
-    if args.command == "forget":
-        path.unlink(missing_ok=True)
-        return {"forgotten": path.name}
-    ledger = load(path, args.scope)
-    if args.command == "status":
-        return _status_lines(ledger)
-    if args.command == "prior":
-        return prior(ledger)
-    if args.command in ("reconcile", "record", "threads"):
-        _require_clean(args.allow_dirty)
-    if args.command == "reconcile":
-        result = reconcile(ledger)
-    elif args.command == "record":
-        if not DEFAULT_MIN_CONFIDENCE <= args.min_confidence <= 10:
-            raise LedgerError("--min-confidence must be from 7 to 10")
-        head = _reviewed_head(args.reviewed)
-        raw = _stdin_json()
-        if not isinstance(raw, list):
-            raise LedgerError("stdin must be a JSON array of findings")
-        findings = [parse_finding(item, i) for i, item in enumerate(raw)]
-        result = record(ledger, findings, args.min_confidence, head)
-    elif args.command == "threads":
-        result = apply_threads(ledger, parse_thread_states(_stdin_json()))
-    else:
-        entry = _find(ledger, args.id)
-        if args.command == "link":
-            result = link(ledger, entry, args.thread)
-        elif args.command == "reopen":
-            entry["status"] = OPEN
-            entry.pop("resolution", None)
-            result = _summary(entry)
-        else:
-            status = REJECTED if args.command == "reject" else FIXED
-            _resolve(ledger, entry, status, _person(args), args.reason or "marked fixed")
-            result = _summary(entry)
-    save(path, ledger)
-    return result
-
-
-def main(argv: list[str] | None = None) -> int:
-    try:
-        result = run(build_parser().parse_args(argv))
-    except LedgerError as error:
-        print(f"review-state: {error}", file=sys.stderr)
-        return 2
-    print(result if isinstance(result, str) else json.dumps(result, indent=2, ensure_ascii=False))
-    return 0
-
-
 if __name__ == "__main__":
+    from review_state_cli import main
+
     sys.exit(main())
