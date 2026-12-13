@@ -303,8 +303,9 @@ function notesLike() {
       `\t\`body\` text DEFAULT '' NOT NULL,\n\t\`updated_at\` integer NOT NULL\n);\n--> statement-breakpoint\n` +
       `CREATE INDEX \`${table("notes")}_updated_idx\` ON \`${table("notes")}\` (\`updated_at\`);`),
     file("database/migrations/0001_tags.sql",
-      `CREATE TABLE \`${table("tags")}\` (\n\t\`note_id\` text NOT NULL,\n\t\`tag\` text NOT NULL,\n` +
-      `\tPRIMARY KEY(\`note_id\`, \`tag\`)\n);`),
+      `CREATE TABLE \`${table("tags")}\` (\n\t\`id\` text PRIMARY KEY NOT NULL,\n\t\`note_id\` text NOT NULL,\n` +
+      `\t\`tag\` text NOT NULL\n);\n--> statement-breakpoint\n` +
+      `CREATE UNIQUE INDEX \`${table("tags")}_note_tag_idx\` ON \`${table("tags")}\` (\`note_id\`, \`tag\`);`),
     file("database/migrations/meta/_journal.json", JSON.stringify(journal, null, 2)),
     file("database/migrations/meta/0000_snapshot.json", '{"version":"6","dialect":"sqlite","tables":{}}\n'),
     file("database/migrations/meta/0001_snapshot.json", '{"version":"6","dialect":"sqlite","tables":{}}\n'),
