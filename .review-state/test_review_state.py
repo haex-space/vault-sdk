@@ -9,6 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+sys.dont_write_bytecode = True
+
 MODULE_PATH = Path(__file__).with_name("review_state.py")
 sys.path.insert(0, str(MODULE_PATH.parent))
 from ledger_store import locked

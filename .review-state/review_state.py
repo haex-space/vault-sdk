@@ -45,6 +45,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+sys.dont_write_bytecode = True
+
 from ledger_store import FIXED, OPEN, REJECTED, TAGS, LedgerError, load, locked, save
 
 DEFAULT_MIN_CONFIDENCE = 7
