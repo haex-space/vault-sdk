@@ -69,6 +69,12 @@ class ReviewStateTests(unittest.TestCase):
         self.assertEqual(len(second["still_open"]), 1)
         self.assertEqual(len(ledger["findings"]), 1)
 
+    def test_repeated_anchor_requires_more_context(self):
+        self.source.write_text("return None\n\ndef other():\n    return None\n", encoding="utf-8")
+
+        with self.assertRaisesRegex(review_state.LedgerError, "multiple locations"):
+            self.finding()
+
     def test_clean_tree_check_counts_untracked_files(self):
         with self.assertRaisesRegex(review_state.LedgerError, "uncommitted changes"):
             review_state._require_clean(False)
@@ -106,6 +112,35 @@ class ReviewStateTests(unittest.TestCase):
         )
         self.assertEqual(entry["status"], review_state.REJECTED)
         self.assertEqual(len(result["rejected"]), 1)
+
+    def test_ambiguous_anchor_does_not_settle_a_thread(self):
+        self.source.write_text("return None\n\ndef other():\n    return None\n", encoding="utf-8")
+        entry = {
+            "id": "RV-1",
+            "problem_key": "early-return",
+            "file": "src/item.py",
+            "anchor": ["return None"],
+            "title": "Unexpected return",
+            "details": "The branch exits early.",
+            "tag": "bug",
+            "severity": 3,
+            "confidence": 9,
+            "start_line": 1,
+            "end_line": 1,
+            "status": review_state.OPEN,
+            "thread": "T1",
+            "seen": 1,
+            "reopened": 0,
+            "proposal": None,
+        }
+        ledger = {"findings": [entry], "round": 1}
+
+        result = review_state.apply_threads(
+            ledger, [{"thread": "T1", "resolved": True, "resolved_by": "author"}]
+        )
+
+        self.assertEqual(entry["status"], review_state.OPEN)
+        self.assertEqual(result["ambiguous"], [review_state._summary(entry)])
 
     def test_ledger_lock_excludes_a_second_writer(self):
         path = self.root / "state.json"

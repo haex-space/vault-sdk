@@ -120,13 +120,17 @@ def _repo_file(file: str) -> Path | None:
     return path if path.is_file() else None
 
 
-def anchor_present(file: str, anchor: list[str]) -> bool:
+def anchor_matches(file: str, anchor: list[str]) -> int:
     path = _repo_file(file)
     if path is None:
-        return False
+        return 0
     lines = normalize(path.read_text(encoding="utf-8", errors="replace"))
     size = len(anchor)
-    return any(lines[i : i + size] == anchor for i in range(len(lines) - size + 1))
+    return sum(lines[i : i + size] == anchor for i in range(len(lines) - size + 1))
+
+
+def anchor_present(file: str, anchor: list[str]) -> bool:
+    return anchor_matches(file, anchor) == 1
 
 
 def _require(raw: dict[str, Any], key: str, kind: type, where: str) -> Any:
@@ -167,6 +171,8 @@ def parse_finding(raw: Any, index: int) -> dict[str, Any]:
             _git("ls-files", "--error-unmatch", "--", file)
         except LedgerError as error:
             raise LedgerError(f"{file}: finding anchors must refer to a tracked file") from error
+        if anchor_matches(file, anchor) > 1:
+            raise LedgerError(f"{file}: anchor matches multiple locations; add more context")
     return {
         "file": file,
         "anchor": anchor,
@@ -222,7 +228,7 @@ def _resolve(
 def reconcile(ledger: dict[str, Any]) -> dict[str, Any]:
     needs_review = []
     for entry in ledger["findings"]:
-        if entry["status"] == OPEN and not anchor_present(entry["file"], entry["anchor"]):
+        if entry["status"] == OPEN and anchor_matches(entry["file"], entry["anchor"]) != 1:
             needs_review.append(_summary(entry))
     return {"needs_review": needs_review}
 
@@ -351,7 +357,10 @@ def apply_threads(ledger: dict[str, Any], states: list[dict[str, Any]]) -> dict[
         if entry is None:
             out["unknown"].append(state["thread"])
         elif state["resolved"] and entry["status"] == OPEN:
-            if anchor_present(entry["file"], entry["anchor"]):
+            matches = anchor_matches(entry["file"], entry["anchor"])
+            if matches > 1:
+                out.setdefault("ambiguous", []).append(_summary(entry))
+            elif matches == 1:
                 _resolve(
                     ledger,
                     entry,
