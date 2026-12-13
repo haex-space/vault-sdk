@@ -1,5 +1,15 @@
 # Changelog
 
+## [6.4.1](https://github.com/haex-space/vault-sdk/compare/v6.4.0...v6.4.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **review-state:** address ledger review findings ([bef3d10](https://github.com/haex-space/vault-sdk/commit/bef3d10529601ce1fa5932a98d1063137a39f807))
+* **review-state:** avoid cache files in clean-tree checks ([7dfc663](https://github.com/haex-space/vault-sdk/commit/7dfc663603808a084a6a89ea8318b52049d943cb))
+* **review-state:** reject ambiguous finding anchors ([b6f35c2](https://github.com/haex-space/vault-sdk/commit/b6f35c27a7b20b6b0c07189fbbaa47b16392140c))
+* **review-state:** sync delivered ledger to current atom ([5f0f98b](https://github.com/haex-space/vault-sdk/commit/5f0f98b828ff60e68e34df0e33a8679de9764bf0))
+
 ## [6.4.0](https://github.com/haex-space/vault-sdk/compare/v6.3.0...v6.4.0) (2026-12-04)
 
 
