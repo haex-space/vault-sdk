@@ -3,6 +3,7 @@
     {
       "molecules": [
         "com.github.haexmas.atoms.ast-grep",
+        "com.github.haexmas.atoms.code-checks",
         "com.github.haexmas.atoms.coding-guideline-javascript-typescript",
         "com.github.haexmas.atoms.coding-guideline-rust",
         "com.github.haexmas.atoms.general-coding",
