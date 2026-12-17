@@ -211,6 +211,7 @@ export type {
   WebResponse,
   RequestOptions,
   BackendBlock,
+  ManifestLocalData,
 } from "./types";
 
 export {
