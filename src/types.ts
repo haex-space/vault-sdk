@@ -479,6 +479,30 @@ export interface ExtensionManifest {
    * the host runs when the frame calls `client.backend.call`. Absent or `null`: no backend.
    */
   backend?: BackendBlock | null;
+  /**
+   * What the host may do with the data the extension keeps only on this device (haex-vault spec 112).
+   * Absent or `null`: nothing is declared.
+   */
+  localData?: ManifestLocalData | null;
+}
+
+/**
+ * The `localData` block of the extension manifest (haex-vault spec 112, research R6).
+ */
+export interface ManifestLocalData {
+  /**
+   * The extension's device-local tables (names ending in `_no_sync`, as the extension's migrations
+   * write them, without the host's prefix) that are safe to delete: a cache or anything else the
+   * extension makes again when it needs it. The host's page "Data on this device" deletes them
+   * like any clearable data, also as part of "delete everything that may be deleted".
+   *
+   * List only tables the extension rebuilds. Every other device-local table of the extension stays
+   * deletable only at the person's own risk, one extension at a time, after a warning that this
+   * data may hold keys or state that exists nowhere else. A table that syncs is ignored here. A
+   * value that is not a list of strings declares nothing. The block is part of the signed
+   * manifest, so only the publisher can declare a table safe.
+   */
+  clearable?: string[] | null;
 }
 
 // Config Types
