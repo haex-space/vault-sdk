@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.0](https://github.com/haex-space/vault-sdk/compare/v6.4.1...v6.5.0) (2026-12-17)
+
+
+### Features
+
+* **types:** declare an extension's device data safe to delete ([5a38edc](https://github.com/haex-space/vault-sdk/commit/5a38edc947092b3e8b8cd1cbbc0022fca07b5547))
+
 ## [6.4.1](https://github.com/haex-space/vault-sdk/compare/v6.4.0...v6.4.1) (2026-12-13)
 
 
