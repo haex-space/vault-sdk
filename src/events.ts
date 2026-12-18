@@ -117,6 +117,23 @@ export const SHELL_EVENTS = {
 export type ShellEvent = typeof SHELL_EVENTS[keyof typeof SHELL_EVENTS];
 
 /**
+ * Events of WebSockets the host holds for this frame (`client.web.socket`, haex-vault spec 123).
+ * Every event carries the socket's `handle`.
+ */
+export const WEB_SOCKET_EVENTS = {
+  /** A message of the server, `{handle, kind: "text" | "binary", data}` (binary as base64) */
+  MESSAGE: 'web:socket-message',
+
+  /** The connection ended, `{handle, code, reason}`; the last event of a handle */
+  CLOSE: 'web:socket-close',
+
+  /** The connection failed, `{handle, reason}` */
+  ERROR: 'web:socket-error',
+} as const;
+
+export type WebSocketEvent = typeof WEB_SOCKET_EVENTS[keyof typeof WEB_SOCKET_EVENTS];
+
+/**
  * Events for background mail watches (`mail.startWatchingAsync`).
  */
 export const MAIL_EVENTS = {
