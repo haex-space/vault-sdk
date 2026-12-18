@@ -5,7 +5,8 @@
  * or from Tauri events (native mode).
  */
 
-import { HAEXTENSION_EVENTS, EXTERNAL_EVENTS } from "../events";
+import { HAEXTENSION_EVENTS, EXTERNAL_EVENTS, WEB_SOCKET_EVENTS } from "../events";
+import { WEB_COMMANDS } from "../commands/web";
 import { HAEXSPACE_MESSAGE_TYPES } from "../messages";
 import type {
   HaexHubResponse,
@@ -16,6 +17,10 @@ import type {
 } from "../types";
 import type { ExternalRequestEvent } from "../types/external";
 import type { ClientConfig, PendingRequest, LogFn } from "./context";
+
+const WEB_SOCKET_COMMANDS: ReadonlySet<string> = new Set(
+  Object.values(WEB_COMMANDS).filter((command) => command.includes("socket"))
+);
 
 /**
  * Create a message handler for iframe mode.
@@ -33,17 +38,28 @@ export function createMessageHandler(
   onEvent: (event: HaexHubEvent) => void
 ): (event: MessageEvent) => void {
   return (event: MessageEvent) => {
+    const data = event.data as HaexHubResponse | HaexHubEvent;
+    const isWebSocketEvent =
+      "type" in data &&
+      Object.values(WEB_SOCKET_EVENTS).includes(
+        data.type as typeof WEB_SOCKET_EVENTS[keyof typeof WEB_SOCKET_EVENTS]
+      );
+    const requestMethod = "id" in data ? pendingRequests.get(data.id)?.method : undefined;
+    const isWebSocketResponse = requestMethod !== undefined && WEB_SOCKET_COMMANDS.has(requestMethod);
     if (config.debug) {
       console.log("[SDK Debug] ========== Message Received ==========");
-      console.log("[SDK Debug] Event data:", event.data);
+      console.log(
+        "[SDK Debug] Event data:",
+        isWebSocketEvent || isWebSocketResponse
+          ? "[WebSocket payload redacted]"
+          : event.data
+      );
       console.log("[SDK Debug] Extension info loaded:", !!extensionInfo());
       console.log(
         "[SDK Debug] Pending requests count:",
         pendingRequests.size
       );
     }
-
-    const data = event.data as HaexHubResponse | HaexHubEvent;
 
     // Handle pending request responses
     if ("id" in data && pendingRequests.has(data.id)) {
@@ -61,7 +77,12 @@ export function createMessageHandler(
         pending.reject(data.error);
       } else {
         if (config.debug) {
-          console.log("[SDK Debug] ✅ Request succeeded:", data.result);
+          console.log(
+            "[SDK Debug] ✅ Request succeeded:",
+            pending.method && WEB_SOCKET_COMMANDS.has(pending.method)
+              ? "[WebSocket result redacted]"
+              : data.result
+          );
         }
         pending.resolve(data.result);
       }
@@ -149,7 +170,14 @@ export function emitEvent(
   log: LogFn,
   eventListeners: Map<string, Set<EventCallback>>
 ): void {
-  log("emitEvent called with:", event.type, event);
+  const isWebSocketEvent = Object.values(WEB_SOCKET_EVENTS).includes(
+    event.type as typeof WEB_SOCKET_EVENTS[keyof typeof WEB_SOCKET_EVENTS]
+  );
+  log(
+    "emitEvent called with:",
+    event.type,
+    isWebSocketEvent ? "[WebSocket event payload redacted]" : event
+  );
   log("Registered event types:", Array.from(eventListeners.keys()));
   const listeners = eventListeners.get(event.type);
   log("Listeners for", event.type, ":", listeners?.size ?? 0);

@@ -7,8 +7,16 @@
  */
 
 import { ErrorCode, HaexVaultSdkError } from "../types";
+import { WEB_COMMANDS } from "../commands/web";
 import type { HaexHubRequest, ExtensionInfo } from "../types";
 import type { ClientConfig, PendingRequest, LogFn } from "./context";
+
+const WEB_SOCKET_COMMANDS: ReadonlySet<string> = new Set([
+  WEB_COMMANDS.socketOpen,
+  WEB_COMMANDS.socketSend,
+  WEB_COMMANDS.socketAck,
+  WEB_COMMANDS.socketClose,
+]);
 
 /**
  * Generate a unique request ID
@@ -65,13 +73,21 @@ export function sendPostMessage<T>(
             );
           }, timeoutMs);
 
-    pendingRequests.set(requestId, { resolve: resolve as (value: unknown) => void, reject, timeout });
+    pendingRequests.set(requestId, {
+      method: request.method,
+      resolve: resolve as (value: unknown) => void,
+      reject,
+      timeout,
+    });
 
     if (config.debug) {
       console.log("[SDK Debug] ========== Sending Request ==========");
       console.log("[SDK Debug] Request ID:", requestId);
       console.log("[SDK Debug] Method:", request.method);
-      console.log("[SDK Debug] Params:", request.params);
+      console.log(
+        "[SDK Debug] Params:",
+        WEB_SOCKET_COMMANDS.has(request.method) ? "[WebSocket payload redacted]" : request.params
+      );
       console.log("[SDK Debug] Transport: MessagePort");
       console.log("[SDK Debug] Extension info:", extensionInfo);
       console.log("[SDK Debug] ========================================");
@@ -97,7 +113,10 @@ export async function sendInvoke<T>(
   if (config.debug) {
     console.log("[SDK Debug] ========== Invoke Request ==========");
     console.log("[SDK Debug] Command:", method);
-    console.log("[SDK Debug] Params:", params);
+    console.log(
+      "[SDK Debug] Params:",
+      WEB_SOCKET_COMMANDS.has(method) ? "[WebSocket payload redacted]" : params
+    );
     console.log("[SDK Debug] =======================================");
   }
 
@@ -140,7 +159,12 @@ export function handlePendingResponse(
     pending.reject(error);
   } else {
     if (debug) {
-      console.log("[SDK Debug] ✅ Request succeeded:", result);
+      console.log(
+        "[SDK Debug] ✅ Request succeeded:",
+        pending.method && WEB_SOCKET_COMMANDS.has(pending.method)
+          ? "[WebSocket result redacted]"
+          : result
+      );
     }
     pending.resolve(result);
   }
