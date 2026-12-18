@@ -1,9 +1,15 @@
 import type { HaexVaultSdk } from "../client";
 import type { WebRequestOptions, WebResponse } from "../types";
 import { WEB_COMMANDS } from "../commands";
+import { WebSocketAPI } from "./webSocket";
 
 export class WebAPI {
-  constructor(private client: HaexVaultSdk) {}
+  /** WebSockets through the host (haex-vault spec 123). */
+  public readonly socket: WebSocketAPI;
+
+  constructor(private client: HaexVaultSdk) {
+    this.socket = new WebSocketAPI(client);
+  }
 
   /**
    * Performs a web request through the HaexHub host application

@@ -17,6 +17,8 @@ export type {
   KnownPaths,
 } from "./api/filesystem";
 export { WebAPI } from "./api/web";
+export { WebSocketAPI } from "./api/webSocket";
+export type { HaexSocket, SocketErrorReason, WebSocketOptions } from "./api/webSocket";
 export { PermissionsAPI } from "./api/permissions";
 export { RemoteStorageAPI } from "./api/remoteStorage";
 export { EncryptedFoldersAPI } from "./api/encryptedFolders";
@@ -270,7 +272,7 @@ export {
 } from "./types/spaces";
 
 // Export event constants
-export { HAEXTENSION_EVENTS, type HaextensionEvent, EXTERNAL_EVENTS, type ExternalEvent, SHELL_EVENTS, type ShellEvent, NOTIFICATION_EVENTS, type NotificationEvent, OPENER_EVENTS, type OpenerEvent, MAIL_EVENTS, type MailEvent, MODEL_JOB_EVENTS, type ModelJobEvent, PEERS_EVENTS, type PeersEvent } from './events';
+export { HAEXTENSION_EVENTS, type HaextensionEvent, EXTERNAL_EVENTS, type ExternalEvent, SHELL_EVENTS, type ShellEvent, WEB_SOCKET_EVENTS, type WebSocketEvent, NOTIFICATION_EVENTS, type NotificationEvent, OPENER_EVENTS, type OpenerEvent, MAIL_EVENTS, type MailEvent, MODEL_JOB_EVENTS, type ModelJobEvent, PEERS_EVENTS, type PeersEvent } from './events';
 
 // Export message type constants
 export { HAEXSPACE_MESSAGE_TYPES, type HaexspaceMessageType } from './messages';
