@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.6.0](https://github.com/haex-space/vault-sdk/compare/v6.5.0...v6.6.0) (2026-12-18)
+
+
+### Features
+
+* **web:** WebSocket connections through the host (client.web.socket) ([a47853d](https://github.com/haex-space/vault-sdk/commit/a47853d44699448f37c684219c985d58dd616f8e))
+
+
+### Bug Fixes
+
+* **web:** address websocket review findings ([2f428f7](https://github.com/haex-space/vault-sdk/commit/2f428f75472ab7094564e4d732d30feb6db1a862))
+
 ## [6.5.0](https://github.com/haex-space/vault-sdk/compare/v6.4.1...v6.5.0) (2026-12-17)
 
 
