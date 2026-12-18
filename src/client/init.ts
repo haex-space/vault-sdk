@@ -6,7 +6,14 @@
  * - IFrame mode (mobile/web)
  */
 
-import { HAEXTENSION_EVENTS, EXTERNAL_EVENTS, SHELL_EVENTS, NOTIFICATION_EVENTS, MAIL_EVENTS } from "../events";
+import {
+  HAEXTENSION_EVENTS,
+  EXTERNAL_EVENTS,
+  SHELL_EVENTS,
+  NOTIFICATION_EVENTS,
+  MAIL_EVENTS,
+  WEB_SOCKET_EVENTS,
+} from "../events";
 import { EXTENSION_COMMANDS } from "../commands";
 import { HAEXSPACE_MESSAGE_TYPES } from "../messages";
 import { ErrorCode, HaexVaultSdkError } from "../types";
@@ -238,6 +245,7 @@ async function setupTauriEventListeners(
     EXTERNAL_EVENTS.ACTION_REQUEST,
     NOTIFICATION_EVENTS.CLICK,
     MAIL_EVENTS.NEW_MESSAGES,
+    ...Object.values(WEB_SOCKET_EVENTS),
     ...Object.values(LOCALSEND_EVENTS),
   ]) {
     await forwardEvent(listen, log, onEvent, listenOptions, eventName);

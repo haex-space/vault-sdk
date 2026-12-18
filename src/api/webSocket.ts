@@ -9,8 +9,6 @@ const NOT_FOUND = 1001;
 
 /** The most events held for a handle nobody has claimed yet; the host's own window is 32. */
 const MAX_EARLY_EVENTS = 64;
-/** The most handles with such held events. */
-const MAX_EARLY_HANDLES = 16;
 
 export interface WebSocketOptions {
   /** Sub-protocols to offer (at most 16 tokens). */
@@ -24,7 +22,8 @@ export type SocketErrorReason =
   | "refused_address"
   | "handshake_failed"
   | "timed_out"
-  | "limit";
+  | "limit"
+  | "ack_failed";
 
 export interface HaexSocket {
   /** The sub-protocol the server chose, "" if nothing. */
@@ -62,6 +61,10 @@ class SocketState {
   readonly errors: SocketErrorReason[] = [];
   /** The close event was handed on: nothing follows. */
   ended = false;
+  /** The close arrived; routing is removed while queued events remain available to listeners. */
+  closing = false;
+  /** Prevent a listener from recursively draining later queued events. */
+  draining = false;
 
   constructor(
     readonly handle: string,
@@ -170,12 +173,17 @@ export class WebSocketAPI {
       this.hold(handle, parsed);
       return;
     }
-    if (state.ended) return;
+    if (state.ended || state.closing) return;
     this.take(state, parsed);
   }
 
   /** An error goes to the listeners that are there, or waits for the first one; the rest is queued. */
   private take(state: SocketState, event: SocketEvent): void {
+    if (state.ended || state.closing) return;
+    if (event.kind === "close") {
+      state.closing = true;
+      this.sockets.delete(state.handle);
+    }
     if (event.kind !== "error") {
       state.queue.push(event);
       this.flush(state);
@@ -189,10 +197,6 @@ export class WebSocketAPI {
   private hold(handle: string, event: SocketEvent): void {
     let held = this.early.get(handle);
     if (!held) {
-      if (this.early.size >= MAX_EARLY_HANDLES) {
-        const oldest = this.early.keys().next().value;
-        if (oldest !== undefined) this.early.delete(oldest);
-      }
       held = [];
       this.early.set(handle, held);
     }
@@ -204,23 +208,28 @@ export class WebSocketAPI {
    * its first listener and holds the ones behind it.
    */
   private flush(state: SocketState): void {
-    while (state.queue.length > 0 && !state.ended) {
-      const event = state.queue[0]!;
-      if (event.kind === "message") {
-        if (state.messageListeners.size === 0) return;
-        state.queue.shift();
-        this.deliver([...state.messageListeners], event.data);
-        this.acknowledge(state.handle);
-      } else if (event.kind === "close") {
-        if (state.closeListeners.size === 0) return;
-        state.queue.shift();
-        state.ended = true;
-        this.sockets.delete(state.handle);
-        this.deliver([...state.closeListeners], event.code, event.reason);
-      } else {
-        // Errors never queue (`take`).
-        state.queue.shift();
+    if (state.draining) return;
+    state.draining = true;
+    try {
+      while (state.queue.length > 0 && !state.ended) {
+        const event = state.queue[0]!;
+        if (event.kind === "message") {
+          if (state.messageListeners.size === 0) return;
+          state.queue.shift();
+          this.deliver([...state.messageListeners], event.data);
+          this.acknowledge(state.handle);
+        } else if (event.kind === "close") {
+          if (state.closeListeners.size === 0) return;
+          state.queue.shift();
+          state.ended = true;
+          this.deliver([...state.closeListeners], event.code, event.reason);
+        } else {
+          // Errors never queue (`take`).
+          state.queue.shift();
+        }
       }
+    } finally {
+      state.draining = false;
     }
   }
 
@@ -251,6 +260,10 @@ export class WebSocketAPI {
       this.sdk.request(WEB_COMMANDS.socketAck, { handle, count }).catch((error: unknown) => {
         // An older host reads without backpressure; a closed socket needs nothing.
         if (isUnsupported(error)) this.ackUnsupported = true;
+        else {
+          const state = this.sockets.get(handle);
+          if (state) this.take(state, { kind: "error", reason: "ack_failed" });
+        }
       });
     }
   }
@@ -274,7 +287,7 @@ export class WebSocketAPI {
         });
       },
       close: async (code, reason) => {
-        if (state.ended) return;
+        if (state.ended || state.closing) return;
         try {
           await this.sdk.request(WEB_COMMANDS.socketClose, { handle: state.handle, code, reason });
         } catch (error) {

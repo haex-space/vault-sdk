@@ -18,6 +18,7 @@ import type { SqliteRemoteDatabase } from "drizzle-orm/sqlite-proxy";
  * Pending request tracking
  */
 export interface PendingRequest<T = unknown> {
+  method?: string;
   resolve: (value: T) => void;
   reject: (error: unknown) => void;
   /** Absent for requests that wait without a deadline (see `RequestOptions.timeout`). */
