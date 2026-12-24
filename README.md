@@ -1307,15 +1307,16 @@ channels and lobbies and withdraws its open invitations.
 #### Query
 
 ```typescript
-// SELECT queries
-const users = await client.database.query<User>(
-  `SELECT * FROM ${myTable} WHERE age > ?`,
+// SELECT queries: each row is an array of values, in the order of the selected columns
+const users = await client.database.query<[number, string]>(
+  `SELECT id, name FROM ${myTable} WHERE age > ?`,
   [18]
 );
+for (const [id, name] of users) console.log(id, name);
 
-// Single row
-const user = await client.database.queryOne<User>(
-  `SELECT * FROM ${myTable} WHERE id = ?`,
+// Single row, or null
+const user = await client.database.queryOne<[number, string]>(
+  `SELECT id, name FROM ${myTable} WHERE id = ?`,
   [1]
 );
 ```
@@ -1337,8 +1338,8 @@ console.log(result.rowsAffected);
 
 ```typescript
 await client.database.transaction([
-  `INSERT INTO ${myTable} (name) VALUES ('Alice')`,
-  `INSERT INTO ${myTable} (name) VALUES ('Bob')`
+  { sql: `INSERT INTO ${myTable} (name) VALUES (?)`, params: ['Alice'] },
+  { sql: `INSERT INTO ${myTable} (name) VALUES (?)`, params: ['Bob'] }
 ]);
 ```
 
@@ -1351,15 +1352,6 @@ await client.database.createTable('posts', `
   title TEXT NOT NULL,
   content TEXT
 `);
-
-// Check existence
-const exists = await client.database.tableExists(myTable);
-
-// Get table info
-const info = await client.database.getTableInfo(myTable);
-
-// List all tables
-const tables = await client.database.listTables();
 
 // Drop table
 await client.database.dropTable('posts');
@@ -1578,7 +1570,7 @@ await db.insert(credentialsTable, {
 import { useHaexVault } from '@haex-space/vault-sdk/react';
 
 function EmailClient() {
-  const { db, client } = useHaexVault();
+  const { client } = useHaexVault();
 
   async function loadCredentials() {
     // Access Password Manager's credentials table
@@ -1590,13 +1582,14 @@ function EmailClient() {
     );
 
     // Read Gmail credentials (read permission granted via manifest)
-    const creds = await db.queryOne(
+    const creds = await client.database.queryOne<[string, string]>(
       `SELECT username, password FROM ${credentialsTable} WHERE service = ?`,
       ['gmail']
     );
 
     if (creds) {
-      connectToGmail(creds.username, creds.password);
+      const [username, password] = creds;
+      connectToGmail(username, password);
     }
   }
 
@@ -1627,6 +1620,8 @@ This creates two files:
 
 - `public.key` - Include this in your repository
 - `private.key` - Keep this secret! Add to `.gitignore`
+
+It never replaces an existing `private.key`.
 
 **Important**: **Never commit your private.key**. Anyone with this key can impersonate your extension.
 
