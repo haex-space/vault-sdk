@@ -3,6 +3,9 @@ import type { WebRequestOptions, WebResponse } from "../types";
 import { WEB_COMMANDS } from "../commands";
 import { WebSocketAPI } from "./webSocket";
 
+/** How much longer than the request itself the SDK waits, so the host's own timeout error arrives. */
+const TIMEOUT_GRACE_MS = 5_000;
+
 export class WebAPI {
   /** WebSockets through the host (haex-vault spec 123). */
   public readonly socket: WebSocketAPI;
@@ -25,7 +28,7 @@ export class WebAPI {
       if (options.body instanceof ArrayBuffer) {
         bodyParam = this.arrayBufferToBase64(options.body);
       } else if (options.body instanceof Blob) {
-        bodyParam = await this.blobToBase64(options.body);
+        bodyParam = this.arrayBufferToBase64(await options.body.arrayBuffer());
       } else {
         // String body — encode as UTF-8 then base64. The host always decodes
         // request bodies from base64, so raw strings must not be passed through.
@@ -42,13 +45,17 @@ export class WebAPI {
       headers: Record<string, string>;
       body: string; // Base64 encoded
       url: string;
-    }>(WEB_COMMANDS.fetch, {
-      url,
-      method: options.method || "GET",
-      headers: options.headers,
-      body: bodyParam,
-      timeout: options.timeout,
-    });
+    }>(
+      WEB_COMMANDS.fetch,
+      {
+        url,
+        method: options.method || "GET",
+        headers: options.headers,
+        body: bodyParam,
+        timeout: options.timeout,
+      },
+      options.timeout === undefined ? undefined : { timeout: options.timeout + TIMEOUT_GRACE_MS }
+    );
 
     // Convert base64 body back to ArrayBuffer
     const bodyBuffer = this.base64ToArrayBuffer(response.body);
@@ -109,28 +116,6 @@ export class WebAPI {
       binary += String.fromCharCode(byte);
     }
     return btoa(binary);
-  }
-
-  private async blobToBase64(blob: Blob): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result;
-        if (typeof result !== 'string') {
-          reject(new Error('Failed to read blob as data URL'));
-          return;
-        }
-        const parts = result.split(',');
-        const base64 = parts[1];
-        if (!base64) {
-          reject(new Error('Failed to extract base64 from data URL'));
-          return;
-        }
-        resolve(base64);
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
   }
 
   private base64ToArrayBuffer(base64: string): ArrayBuffer {
