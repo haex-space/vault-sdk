@@ -37,6 +37,8 @@ export function registerExternalHandler(
   log(`[ExternalRequest] Registered handler for action: ${action}`);
 
   return () => {
+    // A later registration of the same action stays.
+    if (handlers.get(action) !== handler) return;
     handlers.delete(action);
     log(`[ExternalRequest] Unregistered handler for action: ${action}`);
   };
@@ -79,11 +81,16 @@ export async function handleExternalRequest(
     log(`[ExternalRequest] Response sent for: ${request.action}`);
   } catch (error) {
     log(`[ExternalRequest] Handler error:`, error);
-    await respond({
-      requestId: request.requestId,
-      success: false,
-      error: error instanceof Error ? error.message : String(error),
-    });
+    try {
+      await respond({
+        requestId: request.requestId,
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    } catch (respondError) {
+      // Nobody awaits this call; the client on the other side runs into its own timeout.
+      log(`[ExternalRequest] Could not send the error response:`, respondError);
+    }
   }
 }
 

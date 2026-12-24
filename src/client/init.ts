@@ -127,14 +127,18 @@ export async function initNativeMode(
 
   // Get extension info from Tauri backend
   const extensionInfo = await invoke<ExtensionInfo>(EXTENSION_COMMANDS.getInfo);
-  const context = await invoke<ApplicationContext>(EXTENSION_COMMANDS.getContext);
+  let context = await invoke<ApplicationContext>(EXTENSION_COMMANDS.getContext);
 
   log("HaexVault SDK initialized in native WebViewWindow mode");
   log("Extension info:", extensionInfo);
   log("Application context:", context);
 
   // Setup Tauri event listeners
-  await setupTauriEventListeners(log, onEvent, onContextChange);
+  await setupTauriEventListeners(log, onEvent, (changed) => {
+    // Newer than the one read above; returning that one would overwrite it.
+    context = changed;
+    onContextChange(changed);
+  });
 
   return { extensionInfo, context };
 }

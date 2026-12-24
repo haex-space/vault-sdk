@@ -81,6 +81,13 @@ export class PermissionWaiterRegistry {
     // Snapshot, then notify — callbacks mutate the set as they settle.
     for (const callback of [...set]) callback(decision);
   }
+
+  /** Stops every wait as if its time had run out; the client is going away. */
+  cancelAll(): void {
+    for (const set of [...this.waiters.values()]) {
+      for (const callback of [...set]) callback("timeout");
+    }
+  }
 }
 
 /**
