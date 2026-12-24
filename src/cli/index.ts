@@ -6,6 +6,7 @@ import * as fs from "fs/promises";
 import * as path from "path";
 import { ExtensionSigner, EXTENSION_FILE_EXTENSION } from "~/crypto/signing";
 import { existsSync } from "fs";
+import { writeKeypairAsync } from "./keypair";
 
 const program = new Command();
 
@@ -17,7 +18,7 @@ program
 program
   .command("init")
   .description("Initialize a new haex extension in your project")
-  .option("-n, --name <name>", "Extension name")
+  .option("-n, --name <name>", "Extension name (written to package.json)")
   .option("-d, --description <desc>", "Extension description")
   .option("--author <author>", "Extension author")
   .option("--dir <dir>", "Extension directory", "./haextension")
@@ -53,9 +54,7 @@ program
       console.log(`✓ Created directory: ${options.dir}`);
 
       // 2. Generate keypair
-      const { publicKey, privateKey } = await ExtensionSigner.generateKeypair();
-      await fs.writeFile(path.join(extDir, "public.key"), publicKey);
-      await fs.writeFile(path.join(extDir, "private.key"), privateKey);
+      const publicKey = await writeKeypairAsync(extDir);
       console.log("✓ Generated keypair");
 
       // 3. Create manifest.json (only required fields, optional fields come from package.json)
@@ -77,6 +76,8 @@ program
       } else if (!packageJson.description) {
         manifest.description = "A haex extension";
       }
+
+      if (options.author) manifest.author = options.author;
 
       await fs.writeFile(
         path.join(extDir, "manifest.json"),
@@ -129,6 +130,8 @@ program
 
       // 6. Update package.json scripts
       if (existsSync(packageJsonPath)) {
+        // The extension's name is always the one in package.json (see `readManifest`).
+        if (options.name) packageJson.name = options.name;
         packageJson.scripts = packageJson.scripts || {};
         packageJson.scripts["ext:dev"] =
           packageJson.scripts["ext:dev"] || packageJson.scripts.dev || "vite";
@@ -162,13 +165,13 @@ program
   .description("Generate a new keypair for signing extensions")
   .option("-o, --output <path>", "Output directory", "./haextension")
   .action(async (options) => {
-    const { publicKey, privateKey } = await ExtensionSigner.generateKeypair();
-
     const keyDir = path.resolve(options.output);
-    await fs.mkdir(keyDir, { recursive: true });
-
-    await fs.writeFile(path.join(keyDir, "public.key"), publicKey);
-    await fs.writeFile(path.join(keyDir, "private.key"), privateKey);
+    try {
+      await writeKeypairAsync(keyDir);
+    } catch (error) {
+      console.error(`❌ ${error instanceof Error ? error.message : String(error)}`);
+      process.exit(1);
+    }
 
     console.log("✓ Keypair generated:");
     console.log(`  Public:  ${path.join(keyDir, "public.key")}`);
