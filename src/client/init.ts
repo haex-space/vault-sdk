@@ -19,7 +19,7 @@ import { HAEXSPACE_MESSAGE_TYPES } from "../messages";
 import { ErrorCode, HaexVaultSdkError } from "../types";
 import type { ExtensionInfo, ApplicationContext, HaexHubEvent } from "../types";
 import { LOCALSEND_EVENTS } from "../api/localsend";
-import type { ClientContext, ClientConfig, LogFn } from "./context";
+import type { ClientConfig, LogFn } from "./context";
 
 /**
  * Timeout for the main-window → iframe port handshake.
@@ -119,7 +119,6 @@ export function getTauriEvent(): TauriEvent {
  * Initialize in native WebView mode (Tauri)
  */
 export async function initNativeMode(
-  ctx: ClientContext,
   log: LogFn,
   onEvent: (event: HaexHubEvent) => void,
   onContextChange: (context: ApplicationContext) => void
@@ -130,17 +129,12 @@ export async function initNativeMode(
   const extensionInfo = await invoke<ExtensionInfo>(EXTENSION_COMMANDS.getInfo);
   const context = await invoke<ApplicationContext>(EXTENSION_COMMANDS.getContext);
 
-  ctx.state.isNativeWindow = true;
-  ctx.state.initialized = true;
-  ctx.state.extensionInfo = extensionInfo;
-  ctx.state.context = context;
-
   log("HaexVault SDK initialized in native WebViewWindow mode");
   log("Extension info:", extensionInfo);
   log("Application context:", context);
 
   // Setup Tauri event listeners
-  await setupTauriEventListeners(ctx, log, onEvent, onContextChange);
+  await setupTauriEventListeners(log, onEvent, onContextChange);
 
   return { extensionInfo, context };
 }
@@ -185,7 +179,6 @@ async function forwardEvent(
  * Setup Tauri event listeners for context changes and external requests
  */
 async function setupTauriEventListeners(
-  ctx: ClientContext,
   log: LogFn,
   onEvent: (event: HaexHubEvent) => void,
   onContextChange: (context: ApplicationContext) => void
@@ -217,12 +210,11 @@ async function setupTauriEventListeners(
 
       const payload = event.payload as { context?: ApplicationContext };
       if (payload?.context) {
-        ctx.state.context = payload.context;
-        log("Updated context to:", ctx.state.context);
+        log("Updated context to:", payload.context);
         onContextChange(payload.context);
         onEvent({
           type: HAEXTENSION_EVENTS.CONTEXT_CHANGED,
-          data: { context: ctx.state.context },
+          data: { context: payload.context },
           timestamp: Date.now(),
         });
       } else {
@@ -284,15 +276,15 @@ async function setupTauriEventListeners(
  *      handler to the port, remove the window listener, send a
  *      `PORT_READY` back on the port so main can flush any events buffered
  *      during the handshake.
- *   4. Load manifest-derived extension info and return the port. Fetching
- *      the application context is the caller's responsibility.
+ *   4. Return the port. Loading the manifest-derived extension info and
+ *      fetching the application context are the caller's responsibility.
  *
  * If the handshake doesn't complete within `PORT_HANDSHAKE_TIMEOUT_MS`, the
  * promise rejects so extensions can surface a clear error instead of hanging
  * on `sdk.ready()` forever.
  */
 export async function initIframeMode(
-  ctx: ClientContext,
+  config: ClientConfig,
   log: LogFn,
   messageHandler: (event: MessageEvent) => void,
 ): Promise<MessagePort> {
@@ -302,28 +294,15 @@ export async function initIframeMode(
 
   const port = await waitForHostPortAsync(log);
 
-  ctx.handlers.messageHandler = messageHandler;
   port.addEventListener("message", messageHandler);
   port.start();
 
   // ACK — main flushes its buffered events once this arrives.
   port.postMessage({ type: HAEXSPACE_MESSAGE_TYPES.PORT_READY });
 
-  ctx.state.isNativeWindow = false;
-  ctx.state.initialized = true;
   log("HaexVault SDK initialized in iframe mode (MessagePort transport)");
 
-  if (ctx.config.manifest) {
-    ctx.state.extensionInfo = {
-      publicKey: ctx.config.manifest.publicKey,
-      name: ctx.config.manifest.name,
-      version: ctx.config.manifest.version,
-      displayName: ctx.config.manifest.displayName ?? ctx.config.manifest.name,
-    };
-    log("Extension info loaded from manifest:", ctx.state.extensionInfo);
-  }
-
-  sendDebugInfo(ctx.config);
+  sendDebugInfo(config);
 
   return port;
 }
