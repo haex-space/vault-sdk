@@ -1610,13 +1610,13 @@ HaexVault Extensions must be cryptographically signed to ensure authenticity and
 
 ### 1. Generate a Keypair (One-time Setup)
 
-Before publishing your extension, generate a keypair:
+`haex init` already created a keypair in `haextension/`; skip this step then. Otherwise, generate one:
 
 ```bash
 npx haex keygen
 ```
 
-This creates two files:
+This creates two files in `haextension/` (change it with `--output`):
 
 - `public.key` - Include this in your repository
 - `private.key` - Keep this secret! Add to `.gitignore`
@@ -1641,7 +1641,7 @@ Add scripts to your `package.json`:
 {
   "scripts": {
     "build": "nuxt generate",
-    "package": "haex sign dist -k private.key",
+    "package": "haex sign dist -k haextension/private.key",
     "build:release": "npm run build && npm run package"
   },
   "devDependencies": {
@@ -1661,7 +1661,7 @@ This creates `your-extension-1.0.0.xt` - a signed ZIP file ready for distributio
 **OR** build your extension and run:
 
 ```bash
-npx haex sign dist -k private.key
+npx haex sign dist -k haextension/private.key
 ```
 
 ### 4. What Gets Signed? (format `haextension-bundle/2`)
