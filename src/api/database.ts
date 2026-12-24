@@ -16,11 +16,12 @@ function quoteIdent(identifier: string): string {
 export class DatabaseAPI {
   constructor(private client: HaexVaultSdk) {}
 
+  /** Runs a SELECT. Each row is an array of values in column order, e.g. `query<[number, string]>`. */
   async query<T>(query: string, params?: unknown[]): Promise<T[]> {
     const result = await this.client.request<DatabaseQueryResult>(
       DATABASE_COMMANDS.query,
       {
-        query,
+        sql: query,
         params: params || [],
       }
     );
@@ -41,7 +42,7 @@ export class DatabaseAPI {
     params?: unknown[]
   ): Promise<DatabaseQueryResult> {
     return this.client.request<DatabaseQueryResult>(DATABASE_COMMANDS.execute, {
-      query,
+      sql: query,
       params: params || [],
     });
   }
@@ -142,8 +143,8 @@ export class DatabaseAPI {
       ? `SELECT COUNT(*) as count FROM ${quoteIdent(tableName)} WHERE ${where}`
       : `SELECT COUNT(*) as count FROM ${quoteIdent(tableName)}`;
 
-    const result = await this.queryOne<{ count: number }>(query, whereParams);
-    return result?.count ?? 0;
+    const row = await this.queryOne<[number]>(query, whereParams);
+    return row?.[0] ?? 0;
   }
 
 }

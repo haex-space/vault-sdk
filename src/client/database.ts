@@ -87,7 +87,8 @@ export function createDrizzleInstance<T extends Record<string, unknown>>(
         const rows = result.rows as unknown[];
 
         if (method === "get") {
-          return { rows: rows.length > 0 ? [rows[0]] : [] };
+          // Drizzle takes `rows` as the row itself here, and `undefined` as "no row".
+          return { rows: rows[0] as unknown[] };
         }
 
         return { rows };
