@@ -29,7 +29,7 @@ export function installLocalStoragePolyfill(): void {
 
     const localStoragePoly: Storage = {
       getItem(key: string): string | null {
-        return lsStorage.get(key) || null;
+        return lsStorage.get(key) ?? null;
       },
       setItem(key: string, value: string): void {
         lsStorage.set(key, String(value));
@@ -44,7 +44,7 @@ export function installLocalStoragePolyfill(): void {
         return lsStorage.size;
       },
       key(index: number): string | null {
-        return Array.from(lsStorage.keys())[index] || null;
+        return Array.from(lsStorage.keys())[index] ?? null;
       }
     };
 
