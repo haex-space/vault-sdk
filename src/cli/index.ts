@@ -144,6 +144,8 @@ program
           JSON.stringify(packageJson, null, 2)
         );
         console.log("✓ Updated package.json scripts");
+      } else if (options.name) {
+        console.warn(`⚠ No package.json: set its "name" to ${options.name} once you create it, the bundle takes its name from there`);
       }
 
       console.log("\n✨ Extension initialized successfully!\n");
