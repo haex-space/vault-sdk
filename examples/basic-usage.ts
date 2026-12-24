@@ -1,250 +1,84 @@
 /**
- * Example: Using Application Context and Search
+ * A notes extension: application context, database, sync and search.
+ *
+ * Reload and search handlers are registered before `ready()` resolves, so no event is missed.
  */
 
-import { createHaexHubClient, HAEXTENSION_EVENTS } from "@haexhub/sdk";
-import type { SearchRequestEvent, ApplicationContext } from "@haexhub/sdk";
+import { createHaexVaultSdk, HAEXTENSION_EVENTS } from "@haex-space/vault-sdk";
+import type { ContextChangedEvent, SearchRequestEvent, SyncTablesUpdatedEvent } from "@haex-space/vault-sdk";
+import manifest from "./haextension/manifest.json";
 
-const client = createHaexHubClient({ debug: true });
+const client = createHaexVaultSdk({ manifest });
 
 // ==========================================
-// 1. Access Application Context
+// 1. Application context
 // ==========================================
 
-async function setupTheme() {
-  // Wait for initialization
-  await new Promise((resolve) => setTimeout(resolve, 100));
-
-  // Get current context
-  const context = client.context;
-
-  if (context) {
-    console.log("Current theme:", context.theme); // 'light' | 'dark' | 'system'
-    console.log("Current locale:", context.locale); // 'en', 'de', etc.
-    console.log("Platform:", context.platform); // "linux", "macos", "ios", "freebsd", "dragonfly", "netbsd", "openbsd", "solaris", "android", "windows", undefined
-
-    // Apply theme to extension UI
-    if (context.theme === "dark") {
-      document.body.classList.add("dark-theme");
-    } else {
-      document.body.classList.remove("dark-theme");
-    }
-
-    // Use locale for translations
-    loadTranslations(context.locale);
-  }
+function applyContext({ theme, locale }: { theme: string; locale: string }) {
+  const systemIsDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const isDark = theme === "dark" || (theme === "system" && systemIsDark);
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  document.documentElement.lang = locale;
 }
 
-// ==========================================
-// 2. Listen to Context Changes
-// ==========================================
-
-client.on("context.changed", (event) => {
-  const context = (event as any).data.context as ApplicationContext;
-
-  console.log("Context changed:", context);
-
-  // Update theme when user changes it
-  if (context.theme === "dark") {
-    document.body.classList.add("dark-theme");
-  } else {
-    document.body.classList.remove("dark-theme");
-  }
-
-  // Reload translations if locale changed
-  if (context.locale !== getCurrentLocale()) {
-    loadTranslations(context.locale);
-  }
+client.on(HAEXTENSION_EVENTS.CONTEXT_CHANGED, (event) => {
+  applyContext((event as ContextChangedEvent).data.context);
 });
 
 // ==========================================
-// 3. Handle Sync Events (Data Updates from Other Devices)
+// 2. Database: a row is an array of values, in the order of the selected columns
 // ==========================================
 
-// When data is synced from other devices, haex-vault emits filtered events
-// Each extension only receives table names they have database permissions for
+type NoteRow = [id: number, title: string, content: string];
+
+async function listNotes(): Promise<NoteRow[]> {
+  return client.database.query<NoteRow>(`SELECT id, title, content FROM "${client.getTableName("notes")}"`);
+}
+
+export async function createNote(title: string, content: string): Promise<number> {
+  return client.database.insert(client.getTableName("notes"), { title, content });
+}
+
+// ==========================================
+// 3. Sync: other devices changed tables this extension may read
+// ==========================================
+
 client.on(HAEXTENSION_EVENTS.SYNC_TABLES_UPDATED, async (event) => {
-  const syncEvent = event as { data?: { tables?: string[] } };
-  const tables = syncEvent?.data?.tables || [];
-
-  console.log("Tables updated via sync:", tables);
-
-  // Reload your data when your tables are updated
-  // No need to filter - events are pre-filtered by haex-vault
-  // to only include tables your extension has access to
-  await reloadData();
-});
-
-async function reloadData() {
-  // Reload your store/state from database
-  console.log("Reloading data after sync...");
-}
-
-// ==========================================
-// 4. Respond to Search Requests
-// ==========================================
-
-// User searches in HaexHub main search bar
-// HaexHub broadcasts search to all extensions
-client.on("search.request", async (event) => {
-  const searchEvent = event as SearchRequestEvent;
-  const { query, requestId } = searchEvent.data;
-
-  console.log("Search request:", query.query);
-
-  // Search in extension's data
-  const myTable = client.getTableName("notes");
-
-  try {
-    const notes = await client.db.query(
-      `SELECT id, title, content FROM ${myTable} 
-       WHERE title LIKE ? OR content LIKE ?
-       LIMIT ?`,
-      [`%${query.query}%`, `%${query.query}%`, query.limit || 10]
-    );
-
-    // Convert to search results
-    const results = notes.map((note: any) => ({
-      id: note.id.toString(),
-      title: note.title,
-      description: note.content.substring(0, 100) + "...",
-      type: "note",
-      data: {
-        noteId: note.id,
-        extensionId: client.extensionInfo?.fullId,
-      },
-      score: calculateRelevance(note, query.query),
-    }));
-
-    // Send results back to HaexHub
-    await client.respondToSearch(requestId, results);
-
-    console.log(`Sent ${results.length} search results`);
-  } catch (error) {
-    console.error("Search failed:", error);
-    // Send empty results on error
-    await client.respondToSearch(requestId, []);
-  }
+  const { tables } = (event as SyncTablesUpdatedEvent).data;
+  if (tables.includes(client.getTableName("notes"))) console.log("Notes:", await listNotes());
 });
 
 // ==========================================
-// 4. Complete Example: Notes Extension
+// 4. Search: answer the search bar of the host
 // ==========================================
 
-class NotesExtension {
-  private client = createHaexHubClient({ debug: true });
-  private notesTable: string = "";
-
-  async initialize() {
-    // Wait for SDK initialization
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    this.notesTable = this.client.getTableName("notes");
-
-    // Setup table
-    await this.client.db.createTable(
-      this.notesTable,
-      `
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT NOT NULL,
-      content TEXT,
-      created_at INTEGER DEFAULT (strftime('%s', 'now')),
-      updated_at INTEGER DEFAULT (strftime('%s', 'now'))
-    `
-    );
-
-    // Apply initial theme
-    this.applyTheme();
-
-    // Listen to context changes
-    this.client.on("context.changed", () => this.applyTheme());
-
-    // Register search handler
-    this.client.on("search.request", (e) =>
-      this.handleSearch(e as SearchRequestEvent)
-    );
-
-    console.log("Notes extension initialized");
-  }
-
-  private applyTheme() {
-    const context = this.client.context;
-    if (!context) return;
-
-    const isDark =
-      context.theme === "dark" ||
-      (context.theme === "system" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-    document.documentElement.setAttribute(
-      "data-theme",
-      isDark ? "dark" : "light"
-    );
-  }
-
-  private async handleSearch(event: SearchRequestEvent) {
-    const { query, requestId } = event.data;
-
-    const notes = await this.client.db.query<{
-      id: number;
-      title: string;
-      content: string;
-    }>(
-      `SELECT * FROM ${this.notesTable} 
-       WHERE title LIKE ? OR content LIKE ?
-       LIMIT ?`,
-      [`%${query.query}%`, `%${query.query}%`, query.limit || 5]
-    );
-
-    const results = notes.map((note) => ({
-      id: `note-${note.id}`,
-      title: note.title,
-      description: note.content?.substring(0, 100),
-      type: "note",
-      data: { noteId: note.id },
-      score: this.calculateScore(note, query.query),
-    }));
-
-    await this.client.respondToSearch(requestId, results);
-  }
-
-  private calculateScore(note: any, query: string): number {
-    const titleMatch = note.title.toLowerCase().includes(query.toLowerCase());
-    const contentMatch = note.content
-      ?.toLowerCase()
-      .includes(query.toLowerCase());
-
-    if (titleMatch) return 1.0;
-    if (contentMatch) return 0.7;
-    return 0.5;
-  }
-
-  async createNote(title: string, content: string) {
-    return await this.client.db.insert(this.notesTable, {
+client.on(HAEXTENSION_EVENTS.SEARCH_REQUEST, async (event) => {
+  const { query, requestId } = (event as SearchRequestEvent).data;
+  const pattern = `%${query.query}%`;
+  const rows = await client.database.query<NoteRow>(
+    `SELECT id, title, content FROM "${client.getTableName("notes")}" WHERE title LIKE ? OR content LIKE ? LIMIT ?`,
+    [pattern, pattern, query.limit ?? 10],
+  );
+  await client.respondToSearch(
+    requestId,
+    rows.map(([id, title, content]) => ({
+      id: `note-${id}`,
       title,
-      content,
-    });
-  }
-}
+      description: content.slice(0, 100),
+      type: "note",
+      data: { noteId: id },
+    })),
+  );
+});
 
-// Initialize extension
-const notesApp = new NotesExtension();
-notesApp.initialize();
+// ==========================================
+// 5. Start
+// ==========================================
 
-// Helper function
-function calculateRelevance(note: any, query: string): number {
-  const titleMatch = note.title.toLowerCase().includes(query.toLowerCase());
-  const contentMatch = note.content.toLowerCase().includes(query.toLowerCase());
-
-  if (titleMatch) return 1.0;
-  if (contentMatch) return 0.7;
-  return 0.5;
-}
-
-function getCurrentLocale(): string {
-  return "en"; // Placeholder
-}
-
-function loadTranslations(locale: string): void {
-  console.log(`Loading translations for: ${locale}`);
-}
+await client.ready();
+if (client.context) applyContext(client.context);
+await client.database.createTable(
+  client.getTableName("notes"),
+  "id INTEGER PRIMARY KEY, title TEXT NOT NULL, content TEXT NOT NULL",
+);
+console.log("Notes:", await listNotes());
