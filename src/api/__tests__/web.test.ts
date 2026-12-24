@@ -5,9 +5,11 @@ import type { HaexVaultSdk } from '../../client'
 /** Captures the args passed to `client.request` so we can assert on the body. */
 function makeWebApi() {
   const calls: Array<Record<string, unknown>> = []
+  const requestOptions: unknown[] = []
   const fakeClient = {
-    request: async (_command: string, args: Record<string, unknown>) => {
+    request: async (_command: string, args: Record<string, unknown>, options?: unknown) => {
       calls.push(args)
+      requestOptions.push(options)
       return {
         status: 200,
         statusText: 'OK',
@@ -17,7 +19,7 @@ function makeWebApi() {
       }
     },
   } as unknown as HaexVaultSdk
-  return { web: new WebAPI(fakeClient), calls }
+  return { web: new WebAPI(fakeClient), calls, requestOptions }
 }
 
 function decodeBase64(b64: string): string {
@@ -54,5 +56,28 @@ describe('WebAPI request body encoding', () => {
     await web.fetchAsync('https://dav.example.test', { method: 'GET' })
 
     expect(calls[0]!.body).toBeUndefined()
+  })
+
+  it('sends a Blob body, whatever its MIME type, and an empty one', async () => {
+    const { web, calls } = makeWebApi()
+    const type = 'text/plain;note="a,b"'
+
+    await web.fetchAsync('https://example.test', { method: 'PUT', body: new Blob(['hello'], { type }) })
+    await web.fetchAsync('https://example.test', { method: 'PUT', body: new Blob([]) })
+
+    expect(decodeBase64(calls[0]!.body as string)).toBe('hello')
+    expect(calls[1]!.body).toBe('')
+  })
+})
+
+describe('WebAPI timeout', () => {
+  it('waits longer than the request itself, and the client default without a timeout', async () => {
+    const { web, calls, requestOptions } = makeWebApi()
+
+    await web.fetchAsync('https://example.test', { timeout: 120_000 })
+    await web.fetchAsync('https://example.test')
+
+    expect(calls[0]!.timeout).toBe(120_000)
+    expect(requestOptions).toEqual([{ timeout: 125_000 }, undefined])
   })
 })
