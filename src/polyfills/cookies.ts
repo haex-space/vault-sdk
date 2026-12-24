@@ -36,7 +36,9 @@ export function installCookiePolyfill(): void {
 
         if (!keyValue) return;
 
-        const [key, value] = keyValue.split("=");
+        // The value may contain "=" itself (Base64, tokens).
+        const [key, ...valueParts] = keyValue.split("=");
+        const value = valueParts.join("=");
         if (!key) return;
 
         // Parse options
@@ -62,15 +64,15 @@ export function installCookiePolyfill(): void {
           }
         }
 
-        // Check for max-age=0 deletion
+        // Check for deletion (max-age of zero or less)
         const maxAgeValue = options["max-age"];
-        if (typeof maxAgeValue === "string" && maxAgeValue === "0") {
+        if (typeof maxAgeValue === "string" && Number(maxAgeValue) <= 0) {
           cookieStore.delete(key);
           return;
         }
 
         // Store cookie
-        cookieStore.set(key, value || "");
+        cookieStore.set(key, value);
       },
       configurable: true,
     });
