@@ -5,7 +5,7 @@
  * standing in for the host (haex-vault spec 123, contracts/sdk-api.md).
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { HaexVaultSdk } from "../../client";
 import { HAEXSPACE_MESSAGE_TYPES } from "../../messages";
 
@@ -93,12 +93,14 @@ describe("client.web.socket", () => {
 
     host.emit("web:socket-message", message("hello"));
     host.emit("web:socket-message", message(btoa("\u0001\u0002"), "binary"));
-    await settle();
+
+    const acknowledged = () =>
+      host.methods("extension_web_socket_ack").reduce((n, r) => n + (r.params.count as number), 0);
+    await vi.waitFor(() => expect(acknowledged()).toBe(2));
 
     expect(heard[0]).toBe("hello");
     expect(Array.from(heard[1] as Uint8Array)).toEqual([1, 2]);
     const acks = host.methods("extension_web_socket_ack");
-    expect(acks.reduce((n, r) => n + (r.params.count as number), 0)).toBe(2);
     expect(acks.every((r) => r.params.handle === "h1")).toBe(true);
   });
 
