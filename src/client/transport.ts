@@ -60,6 +60,9 @@ export function sendPostMessage<T>(
   };
 
   return new Promise<T>((resolve, reject) => {
+    // First: it throws for a value that cannot be cloned, which must leave nothing pending.
+    port.postMessage({ id: requestId, ...request });
+
     // `null`: the answer depends on the user (e.g. a dialog), so there is no deadline.
     const timeout =
       timeoutMs === null
@@ -92,8 +95,6 @@ export function sendPostMessage<T>(
       console.log("[SDK Debug] Extension info:", extensionInfo);
       console.log("[SDK Debug] ========================================");
     }
-
-    port.postMessage({ id: requestId, ...request });
   });
 }
 

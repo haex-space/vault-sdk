@@ -17,7 +17,7 @@ import type {
   Migration,
   RequestOptions,
 } from "./types";
-import { DEFAULT_TIMEOUT } from "./types";
+import { DEFAULT_TIMEOUT, ErrorCode, HaexVaultSdkError } from "./types";
 import { HAEXSPACE_MESSAGE_TYPES } from "./messages";
 import { installConsoleForwarding } from "./polyfills/consoleForwarding";
 import type { SqliteRemoteDatabase } from "drizzle-orm/sqlite-proxy";
@@ -166,8 +166,14 @@ export class HaexVaultSdk extends ClientBase {
     }
     this.messageHandler = null;
 
-    this.pendingRequests.forEach(({ timeout }) => clearTimeout(timeout));
+    // A request of `init()` may be among them; its rejection reaches `ready()`, which nobody has to await.
+    this.readyPromise.catch(() => undefined);
+    this.pendingRequests.forEach(({ timeout, reject }) => {
+      clearTimeout(timeout);
+      reject(new HaexVaultSdkError(ErrorCode.EXTENSION_NOT_INITIALIZED, "errors.client_destroyed"));
+    });
     this.pendingRequests.clear();
+    this.permissionWaiters.cancelAll();
     this.eventListeners.clear();
 
     this.initialized = false;
