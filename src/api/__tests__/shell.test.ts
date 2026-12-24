@@ -6,7 +6,7 @@
  * handed to the extension's listeners.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { HaexVaultSdk } from "../../client";
 import { SHELL_EVENTS } from "../../events";
 import { HAEXSPACE_MESSAGE_TYPES } from "../../messages";
@@ -71,14 +71,13 @@ describe("client.shell output acknowledgement", () => {
     host.output("a", "one");
     host.output("a", "two");
     host.output("b", "three");
-    await settle();
 
-    expect(heard).toEqual(["one", "two", "three"]);
-    const acks = host.requests.filter((r) => r.method === "extension_shell_ack");
     const total = (sessionId: string) =>
-      acks.filter((r) => r.params.sessionId === sessionId).reduce((n, r) => n + (r.params.count as number), 0);
-    expect(total("a")).toBe(2);
-    expect(total("b")).toBe(1);
+      host.requests
+        .filter((r) => r.method === "extension_shell_ack" && r.params.sessionId === sessionId)
+        .reduce((n, r) => n + (r.params.count as number), 0);
+    await vi.waitFor(() => expect([total("a"), total("b")]).toEqual([2, 1]));
+    expect(heard).toEqual(["one", "two", "three"]);
   });
 
   it("stops acknowledging when the host does not know the method", async () => {
