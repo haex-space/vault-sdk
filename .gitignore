@@ -55,3 +55,6 @@ graphify-out/
 # its own on `direnv allow`; never meant to be committed.
 .direnv/
 .envrc.local
+
+# Bytecode of the Python checks that spaex delivers
+__pycache__/
