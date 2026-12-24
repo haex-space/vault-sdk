@@ -48,34 +48,6 @@ const makeIframeContext = () => {
   });
 };
 
-const makeContext = () => ({
-  config: makeConfig(),
-  state: {
-    initialized: false,
-    isNativeWindow: false,
-    requestCounter: 0,
-    setupCompleted: false,
-    extensionInfo: null,
-    context: null,
-    orm: null,
-  },
-  collections: {
-    pendingRequests: new Map(),
-    eventListeners: new Map(),
-    externalRequestHandlers: new Map(),
-    reactiveSubscribers: new Set<() => void>(),
-  },
-  promises: {
-    readyPromise: Promise.resolve(),
-    resolveReady: () => undefined,
-    setupPromise: null,
-    setupHook: null,
-  },
-  handlers: {
-    messageHandler: null,
-  },
-});
-
 const silentLog = () => undefined;
 
 const timeouts: ReturnType<typeof setTimeout>[] = [];
@@ -121,7 +93,7 @@ describe("initIframeMode — handshake happy path", () => {
     // Kick off the init; immediately fire the PORT_INIT so the handshake
     // resolves.
     const initPromise = initIframeMode(
-      makeContext(),
+      makeConfig(),
       silentLog,
       messageHandler,
     );
@@ -154,7 +126,7 @@ describe("initIframeMode — handshake timeout", () => {
     vi.useFakeTimers();
 
     const initPromise = initIframeMode(
-      makeContext(),
+      makeConfig(),
       silentLog,
       vi.fn(),
     );
@@ -182,7 +154,7 @@ describe("initIframeMode — hostile / malformed window messages", () => {
     const messageHandler = vi.fn();
 
     const initPromise = initIframeMode(
-      makeContext(),
+      makeConfig(),
       silentLog,
       messageHandler,
     );
@@ -217,7 +189,7 @@ describe("initIframeMode — hostile / malformed window messages", () => {
   it("ignores a PORT_INIT from a sibling frame and still accepts the parent's", async () => {
     makeIframeContext();
 
-    const initPromise = initIframeMode(makeContext(), silentLog, vi.fn());
+    const initPromise = initIframeMode(makeConfig(), silentLog, vi.fn());
 
     // A sibling reaches us via `top.frames[i].postMessage`; its event.source
     // is the sibling's window, not our parent.
@@ -243,7 +215,7 @@ describe("initIframeMode — hostile / malformed window messages", () => {
     vi.useFakeTimers();
 
     const initPromise = initIframeMode(
-      makeContext(),
+      makeConfig(),
       silentLog,
       vi.fn(),
     );
@@ -271,7 +243,7 @@ describe("initIframeMode — hostile / malformed window messages", () => {
 
     const channel = new MessageChannel();
     const initPromise = initIframeMode(
-      makeContext(),
+      makeConfig(),
       silentLog,
       vi.fn(),
     );

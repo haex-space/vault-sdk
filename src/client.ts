@@ -8,7 +8,6 @@
 import type {
   HaexHubConfig,
   HaexHubEvent,
-  EventCallback,
   PermissionResponse,
   DatabasePermissionRequest,
   ExtensionInfo,
@@ -18,35 +17,13 @@ import type {
   Migration,
   RequestOptions,
 } from "./types";
-import type { ExternalResponse, ExternalRequestHandler } from "./types/external";
 import { DEFAULT_TIMEOUT } from "./types";
-import { StorageAPI } from "./api/storage";
-import { DatabaseAPI } from "./api/database";
-import { FilesystemAPI } from "./api/filesystem";
-import { WebAPI } from "./api/web";
-import { PermissionsAPI } from "./api/permissions";
-import { RemoteStorageAPI } from "./api/remoteStorage";
-import { EncryptedFoldersAPI } from "./api/encryptedFolders";
-import { LocalSendAPI } from "./api/localsend";
-import { SpacesAPI } from "./api/spaces";
-import { ShellAPI } from "./api/shell";
-import { PasswordsAPI } from "./api/passwords";
-import { ContactsAPI } from "./api/contacts";
-import { ModelsAPI } from "./api/models";
-import { PeersAPI } from "./api/peers";
-import { MailAPI } from "./api/mail";
-import { NotificationsAPI } from "./api/notifications";
-import { BackendAPI } from "./api/backend";
-import { TabAPI } from "./api/tab";
-import { HeaderAPI } from "./api/header";
-import { DialogAPI } from "./api/dialog";
-import { OpenersAPI } from "./api/openers";
-import { ToolsAPI } from "./api/tools";
 import { HAEXSPACE_MESSAGE_TYPES } from "./messages";
 import { installConsoleForwarding } from "./polyfills/consoleForwarding";
 import type { SqliteRemoteDatabase } from "drizzle-orm/sqlite-proxy";
 
 // Client modules
+import { ClientBase } from "./client/base";
 import type { ClientConfig, PendingRequest } from "./client/context";
 import {
   getExtensionTableName,
@@ -59,13 +36,9 @@ import { sendPostMessage, sendInvoke, generateRequestId } from "./client/transpo
 import {
   createMessageHandler,
   processEvent,
-  addEventListener,
-  removeEventListener,
   notifySubscribers,
 } from "./client/events";
 import { createDrizzleInstance, queryRaw, executeRaw } from "./client/database";
-import { registerExternalHandler, handleExternalRequest, respondToExternalRequest } from "./client/external";
-import { AI_COMMANDS } from "./commands/ai";
 import { HAEXTENSION_EVENTS } from "./events";
 import {
   PermissionWaiterRegistry,
@@ -74,9 +47,9 @@ import {
   type PermissionResolvedData,
 } from "./client/permissionRetry";
 
-export class HaexVaultSdk {
+export class HaexVaultSdk extends ClientBase {
   // Configuration
-  private readonly config: ClientConfig;
+  protected readonly config: ClientConfig;
 
   // State
   private initialized = false;
@@ -88,8 +61,6 @@ export class HaexVaultSdk {
 
   // Collections
   private readonly pendingRequests: Map<string, PendingRequest> = new Map();
-  private readonly eventListeners: Map<string, Set<EventCallback>> = new Map();
-  private readonly externalRequestHandlers: Map<string, ExternalRequestHandler> = new Map();
   private readonly reactiveSubscribers: Set<() => void> = new Set();
   private readonly permissionWaiters = new PermissionWaiterRegistry();
 
@@ -112,69 +83,14 @@ export class HaexVaultSdk {
 
   // Public APIs
   public orm: SqliteRemoteDatabase<Record<string, unknown>> | null = null;
-  public readonly storage: StorageAPI;
-  public readonly database: DatabaseAPI;
-  public readonly filesystem: FilesystemAPI;
-  public readonly web: WebAPI;
-  public readonly permissions: PermissionsAPI;
-  public readonly remoteStorage: RemoteStorageAPI;
-  public readonly encryptedFolders: EncryptedFoldersAPI;
-  public readonly localsend: LocalSendAPI;
-  public readonly spaces: SpacesAPI;
-  public readonly shell: ShellAPI;
-  public readonly passwords: PasswordsAPI;
-  public readonly contacts: ContactsAPI;
-  public readonly models: ModelsAPI;
-  public readonly peers: PeersAPI;
-  public readonly mail: MailAPI;
-  public readonly notifications: NotificationsAPI;
-  public readonly backend: BackendAPI;
-  public readonly tab: TabAPI;
-  public readonly header: HeaderAPI;
-  public readonly dialog: DialogAPI;
-  public readonly openers: OpenersAPI;
-  /** Tools the extension offers to the agent of its host (haex-vault spec 018). */
-  public readonly tools: ToolsAPI;
-
-  /** Unified action system - register handlers that work for both Bridge and AI requests */
-  public readonly actions = {
-    register: (action: string, handler: ExternalRequestHandler): (() => void) => {
-      return this.onExternalRequest(action, handler);
-    },
-  };
 
   constructor(config: HaexHubConfig = {}) {
+    super();
     this.config = {
       debug: config.debug ?? false,
       timeout: config.timeout ?? DEFAULT_TIMEOUT,
       manifest: config.manifest,
     };
-
-    this.storage = new StorageAPI(this);
-    this.database = new DatabaseAPI(this);
-    this.filesystem = new FilesystemAPI(this);
-    this.web = new WebAPI(this);
-    this.permissions = new PermissionsAPI(this);
-    this.remoteStorage = new RemoteStorageAPI(this);
-    this.encryptedFolders = new EncryptedFoldersAPI(this);
-    this.localsend = new LocalSendAPI(this);
-    this.spaces = new SpacesAPI(this);
-    this.shell = new ShellAPI(this);
-    this.passwords = new PasswordsAPI(this);
-    this.contacts = new ContactsAPI(this);
-    this.models = new ModelsAPI(this);
-    this.peers = new PeersAPI(this);
-    this.mail = new MailAPI(this);
-    this.notifications = new NotificationsAPI(this);
-    this.backend = new BackendAPI(this);
-    this.tab = new TabAPI(this);
-    this.header = new HeaderAPI(this);
-    this.dialog = new DialogAPI(this);
-    this.openers = new OpenersAPI(this);
-    this.tools = new ToolsAPI({
-      manifest: () => this.config.manifest,
-      send: (message) => this.sendMcpMessage(message),
-    });
 
     installConsoleForwarding(this.config.debug);
 
@@ -357,30 +273,6 @@ export class HaexVaultSdk {
   }
 
   // ==========================================================================
-  // External Requests
-  // ==========================================================================
-
-  public onExternalRequest(action: string, handler: ExternalRequestHandler): () => void {
-    return registerExternalHandler(action, handler, this.externalRequestHandlers, this.log.bind(this));
-  }
-
-  public async respondToExternalRequest(response: ExternalResponse): Promise<void> {
-    await respondToExternalRequest(response, this.request.bind(this));
-  }
-
-  // ==========================================================================
-  // Events
-  // ==========================================================================
-
-  public on(eventType: string, callback: EventCallback): void {
-    addEventListener(eventType, callback, this.eventListeners);
-  }
-
-  public off(eventType: string, callback: EventCallback): void {
-    removeEventListener(eventType, callback, this.eventListeners);
-  }
-
-  // ==========================================================================
   // Communication
   // ==========================================================================
 
@@ -449,33 +341,6 @@ export class HaexVaultSdk {
 
   private async initNative(): Promise<void> {
     const { extensionInfo, context } = await initNativeMode(
-      {
-        config: this.config,
-        state: {
-          initialized: this.initialized,
-          isNativeWindow: this.isNativeWindow,
-          requestCounter: this.requestCounter,
-          setupCompleted: this._setupCompleted,
-          extensionInfo: this._extensionInfo,
-          context: this._context,
-          orm: this.orm,
-        },
-        collections: {
-          pendingRequests: this.pendingRequests,
-          eventListeners: this.eventListeners,
-          externalRequestHandlers: this.externalRequestHandlers,
-          reactiveSubscribers: this.reactiveSubscribers,
-        },
-        promises: {
-          readyPromise: this.readyPromise,
-          resolveReady: this.resolveReady,
-          setupPromise: this.setupPromise,
-          setupHook: this.setupHook,
-        },
-        handlers: {
-          messageHandler: this.messageHandler,
-        },
-      },
       this.log.bind(this),
       this.handleEvent.bind(this),
       (ctx) => {
@@ -502,33 +367,7 @@ export class HaexVaultSdk {
     );
 
     const port = await initIframeMode(
-      {
-        config: this.config,
-        state: {
-          initialized: this.initialized,
-          isNativeWindow: this.isNativeWindow,
-          requestCounter: this.requestCounter,
-          setupCompleted: this._setupCompleted,
-          extensionInfo: this._extensionInfo,
-          context: this._context,
-          orm: this.orm,
-        },
-        collections: {
-          pendingRequests: this.pendingRequests,
-          eventListeners: this.eventListeners,
-          externalRequestHandlers: this.externalRequestHandlers,
-          reactiveSubscribers: this.reactiveSubscribers,
-        },
-        promises: {
-          readyPromise: this.readyPromise,
-          resolveReady: this.resolveReady,
-          setupPromise: this.setupPromise,
-          setupHook: this.setupHook,
-        },
-        handlers: {
-          messageHandler: this.messageHandler,
-        },
-      },
+      this.config,
       this.log.bind(this),
       this.messageHandler,
     );
@@ -575,27 +414,12 @@ export class HaexVaultSdk {
   }
 
   /** Sends one MCP message of the tool connection to the host on the port. */
-  private sendMcpMessage(message: Record<string, unknown>): void {
+  protected sendMcpMessage(message: Record<string, unknown>): void {
     if (!this.hostPort) {
       this.log("Dropped an MCP message: no host port yet");
       return;
     }
     this.hostPort.postMessage({ type: HAEXSPACE_MESSAGE_TYPES.MCP, message });
-  }
-
-  private async handleExternalRequestInternal(request: import("./types/external").ExternalRequest): Promise<void> {
-    await handleExternalRequest(request, this.externalRequestHandlers, this.respondToExternalRequest.bind(this), this.log.bind(this));
-  }
-
-  private async handleActionRequestInternal(request: import("./types/external").ExternalRequest & { source?: string }): Promise<void> {
-    await handleExternalRequest(
-      request,
-      this.externalRequestHandlers,
-      async (response) => {
-        await this.request(AI_COMMANDS.actionRespond, response as unknown as Record<string, unknown>);
-      },
-      this.log.bind(this)
-    );
   }
 
   // ==========================================================================
@@ -625,7 +449,7 @@ export class HaexVaultSdk {
     notifySubscribers(this.reactiveSubscribers);
   }
 
-  private log(...args: unknown[]): void {
+  protected log(...args: unknown[]): void {
     if (this.config.debug) {
       console.log("[HaexVault SDK]", ...args);
     }
