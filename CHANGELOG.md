@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.6.1](https://github.com/haex-space/vault-sdk/compare/v6.6.0...v6.6.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **client:** settle requests on destroy and keep newer handlers and context ([7c2e053](https://github.com/haex-space/vault-sdk/commit/7c2e05303833b8ab809e5d5597d702c73df3b7b1))
+* **cli:** never overwrite a private key and apply init options ([80f792a](https://github.com/haex-space/vault-sdk/commit/80f792a938da0a0f65296068e0ba69f3d14444be))
+* **cli:** say when init --name has no package.json to write to ([9fd20bd](https://github.com/haex-space/vault-sdk/commit/9fd20bd13b236c82f318e5e2349aafd9ac57a462))
+* **database:** return Drizzle get() rows, count() values and send sql ([cc194fe](https://github.com/haex-space/vault-sdk/commit/cc194febfbddc0c3f26edb729c0cc66aa67811f9))
+* **polyfills:** keep empty localStorage values and cookie values with = ([2a24a33](https://github.com/haex-space/vault-sdk/commit/2a24a330ab6920567f7ce69a62f72e38726c64de))
+* **web:** honor long timeouts and send every Blob body ([cd46c09](https://github.com/haex-space/vault-sdk/commit/cd46c09c58d6e919f1963e195ac288b88a54033f))
+
 ## [6.6.0](https://github.com/haex-space/vault-sdk/compare/v6.5.0...v6.6.0) (2026-12-18)
 
 
