@@ -42,6 +42,9 @@ src/passgen/wasm/
 .agents/skills/speckit-*/
 .specify/integrations/claude.manifest.json
 .specify/integrations/codex.manifest.json
+# Lists the extensions installed in this checkout. If it is committed, `spaex install`
+# skips them in a fresh checkout and their skills are missing.
+.specify/extensions/.registry
 
 # spaex per-developer state
 .spaex/manifest.json.lock
