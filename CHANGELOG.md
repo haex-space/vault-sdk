@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.6.2](https://github.com/haex-space/vault-sdk/compare/v6.6.1...v6.6.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **speckit:** stop tracking the extension registry ([a9506d1](https://github.com/haex-space/vault-sdk/commit/a9506d16596fab9b254cc8d631bdf8725cf31fa7))
+
 ## [6.6.1](https://github.com/haex-space/vault-sdk/compare/v6.6.0...v6.6.1) (2026-12-25)
 
 
