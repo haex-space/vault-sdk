@@ -61,6 +61,7 @@ class ReviewStateTests(unittest.TestCase):
 
     def test_findings_use_stable_keys_when_the_anchor_moves(self):
         original = self.finding()
+        self.source.write_text("if condition:\n    return None\n", encoding="utf-8")
         moved = self.finding(anchor="if condition:\n    return None")
         ledger = {"findings": [], "round": 0}
 
@@ -103,14 +104,16 @@ class ReviewStateTests(unittest.TestCase):
         }
         ledger = {"findings": [entry], "round": 1}
         result = review_state.apply_threads(
-            ledger, [{"thread": "T1", "resolved": True, "resolved_by": "author"}]
+            ledger, [{"thread": "T1", "resolved": True, "resolved_by": "author"}],
+            review_state._located,
         )
         self.assertEqual(entry["status"], review_state.OPEN)
         self.assertEqual(result["unknown"], ["T1"])
 
         review_state.link(ledger, entry, "T2")
         result = review_state.apply_threads(
-            ledger, [{"thread": "T2", "resolved": True, "resolved_by": "author"}]
+            ledger, [{"thread": "T2", "resolved": True, "resolved_by": "author"}],
+            review_state._located,
         )
         self.assertEqual(entry["status"], review_state.REJECTED)
         self.assertEqual(len(result["rejected"]), 1)
@@ -138,11 +141,12 @@ class ReviewStateTests(unittest.TestCase):
         ledger = {"findings": [entry], "round": 1}
 
         result = review_state.apply_threads(
-            ledger, [{"thread": "T1", "resolved": True, "resolved_by": "author"}]
+            ledger, [{"thread": "T1", "resolved": True, "resolved_by": "author"}],
+            review_state._located,
         )
 
         self.assertEqual(entry["status"], review_state.OPEN)
-        self.assertEqual(result["ambiguous"], [review_state._summary(entry)])
+        self.assertEqual(result["ambiguous"], [review_state.summary(entry)])
 
     def test_ledger_lock_excludes_a_second_writer(self):
         path = self.root / "state.json"
