@@ -1,12 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
-  generateSpaceKey,
   encryptWithPublicKeyAsync,
   decryptWithPrivateKeyAsync,
   type SealedData,
-} from '../spaceKey'
+} from '../sealing'
 import { KEY_AGREEMENT_ALGO } from '../userKeypair'
-import { arrayBufferToBase64 } from '../vaultKey'
+import { arrayBufferToBase64, generateVaultKey } from '../vaultKey'
 
 async function generateTestAgreementKeypair() {
   const kp = await crypto.subtle.generateKey(KEY_AGREEMENT_ALGO, true, ['deriveBits']) as CryptoKeyPair
@@ -15,27 +14,7 @@ async function generateTestAgreementKeypair() {
   return { publicKey: pub, privateKey: priv }
 }
 
-describe('spaceKey crypto utilities', () => {
-  // ============================================================================
-  // Key Generation Tests
-  // ============================================================================
-
-  describe('generateSpaceKey', () => {
-    it('should generate a 32-byte key', () => {
-      const key = generateSpaceKey()
-
-      expect(key).toBeInstanceOf(Uint8Array)
-      expect(key.length).toBe(32)
-    })
-
-    it('should generate unique keys each time', () => {
-      const key1 = generateSpaceKey()
-      const key2 = generateSpaceKey()
-
-      expect(arrayBufferToBase64(key1)).not.toBe(arrayBufferToBase64(key2))
-    })
-  })
-
+describe('public-key encryption', () => {
   // ============================================================================
   // Encrypt / Decrypt Roundtrip Tests
   // ============================================================================
@@ -43,19 +22,19 @@ describe('spaceKey crypto utilities', () => {
   describe('encrypt / decrypt roundtrip', () => {
     it('should encrypt for recipient and recipient can decrypt', async () => {
       const recipient = await generateTestAgreementKeypair()
-      const spaceKey = generateSpaceKey()
+      const key = generateVaultKey()
 
-      const sealed = await encryptWithPublicKeyAsync(spaceKey, recipient.publicKey)
+      const sealed = await encryptWithPublicKeyAsync(key, recipient.publicKey)
       const decrypted = await decryptWithPrivateKeyAsync(sealed, recipient.privateKey)
 
-      expect(decrypted).toEqual(spaceKey)
+      expect(decrypted).toEqual(key)
     })
 
     it('should return valid Base64 strings in encrypted output', async () => {
       const recipient = await generateTestAgreementKeypair()
-      const spaceKey = generateSpaceKey()
+      const key = generateVaultKey()
 
-      const sealed = await encryptWithPublicKeyAsync(spaceKey, recipient.publicKey)
+      const sealed = await encryptWithPublicKeyAsync(key, recipient.publicKey)
 
       const base64Regex = /^[A-Za-z0-9+/]*={0,2}$/
       expect(sealed.encryptedData).toMatch(base64Regex)
@@ -65,10 +44,10 @@ describe('spaceKey crypto utilities', () => {
 
     it('should produce different ciphertext each time (ephemeral key + nonce)', async () => {
       const recipient = await generateTestAgreementKeypair()
-      const spaceKey = generateSpaceKey()
+      const key = generateVaultKey()
 
-      const sealed1 = await encryptWithPublicKeyAsync(spaceKey, recipient.publicKey)
-      const sealed2 = await encryptWithPublicKeyAsync(spaceKey, recipient.publicKey)
+      const sealed1 = await encryptWithPublicKeyAsync(key, recipient.publicKey)
+      const sealed2 = await encryptWithPublicKeyAsync(key, recipient.publicKey)
 
       expect(sealed1.encryptedData).not.toBe(sealed2.encryptedData)
       expect(sealed1.ephemeralPublicKey).not.toBe(sealed2.ephemeralPublicKey)
@@ -80,19 +59,19 @@ describe('spaceKey crypto utilities', () => {
   // ============================================================================
 
   describe('multi-recipient encryption', () => {
-    it('should encrypt same space key for different recipients, each can decrypt', async () => {
+    it('should encrypt same key for different recipients, each can decrypt', async () => {
       const alice = await generateTestAgreementKeypair()
       const bob = await generateTestAgreementKeypair()
-      const spaceKey = generateSpaceKey()
+      const key = generateVaultKey()
 
-      const sealedForAlice = await encryptWithPublicKeyAsync(spaceKey, alice.publicKey)
-      const sealedForBob = await encryptWithPublicKeyAsync(spaceKey, bob.publicKey)
+      const sealedForAlice = await encryptWithPublicKeyAsync(key, alice.publicKey)
+      const sealedForBob = await encryptWithPublicKeyAsync(key, bob.publicKey)
 
       const decryptedByAlice = await decryptWithPrivateKeyAsync(sealedForAlice, alice.privateKey)
       const decryptedByBob = await decryptWithPrivateKeyAsync(sealedForBob, bob.privateKey)
 
-      expect(decryptedByAlice).toEqual(spaceKey)
-      expect(decryptedByBob).toEqual(spaceKey)
+      expect(decryptedByAlice).toEqual(key)
+      expect(decryptedByBob).toEqual(key)
     })
   })
 
@@ -104,9 +83,9 @@ describe('spaceKey crypto utilities', () => {
     it('should fail to decrypt with a different private key', async () => {
       const recipient = await generateTestAgreementKeypair()
       const attacker = await generateTestAgreementKeypair()
-      const spaceKey = generateSpaceKey()
+      const key = generateVaultKey()
 
-      const sealed = await encryptWithPublicKeyAsync(spaceKey, recipient.publicKey)
+      const sealed = await encryptWithPublicKeyAsync(key, recipient.publicKey)
 
       await expect(
         decryptWithPrivateKeyAsync(sealed, attacker.privateKey)
@@ -117,9 +96,9 @@ describe('spaceKey crypto utilities', () => {
   describe('tampered ciphertext', () => {
     it('should fail to decrypt when ciphertext is modified', async () => {
       const recipient = await generateTestAgreementKeypair()
-      const spaceKey = generateSpaceKey()
+      const key = generateVaultKey()
 
-      const sealed = await encryptWithPublicKeyAsync(spaceKey, recipient.publicKey)
+      const sealed = await encryptWithPublicKeyAsync(key, recipient.publicKey)
 
       const tampered: SealedData = {
         ...sealed,
@@ -135,9 +114,9 @@ describe('spaceKey crypto utilities', () => {
   describe('tampered nonce', () => {
     it('should fail to decrypt when nonce is modified', async () => {
       const recipient = await generateTestAgreementKeypair()
-      const spaceKey = generateSpaceKey()
+      const key = generateVaultKey()
 
-      const sealed = await encryptWithPublicKeyAsync(spaceKey, recipient.publicKey)
+      const sealed = await encryptWithPublicKeyAsync(key, recipient.publicKey)
 
       const tampered: SealedData = {
         ...sealed,
@@ -154,9 +133,9 @@ describe('spaceKey crypto utilities', () => {
     it('should not allow user B to decrypt a key encrypted for user A', async () => {
       const userA = await generateTestAgreementKeypair()
       const userB = await generateTestAgreementKeypair()
-      const spaceKey = generateSpaceKey()
+      const key = generateVaultKey()
 
-      const sealedForA = await encryptWithPublicKeyAsync(spaceKey, userA.publicKey)
+      const sealedForA = await encryptWithPublicKeyAsync(key, userA.publicKey)
 
       await expect(
         decryptWithPrivateKeyAsync(sealedForA, userB.privateKey)

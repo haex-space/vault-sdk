@@ -15,7 +15,6 @@ import { PermissionsAPI } from "../api/permissions";
 import { RemoteStorageAPI } from "../api/remoteStorage";
 import { EncryptedFoldersAPI } from "../api/encryptedFolders";
 import { LocalSendAPI } from "../api/localsend";
-import { SpacesAPI } from "../api/spaces";
 import { ShellAPI } from "../api/shell";
 import { PasswordsAPI } from "../api/passwords";
 import { ContactsAPI } from "../api/contacts";
@@ -45,7 +44,6 @@ export abstract class ClientBase {
   public readonly remoteStorage: RemoteStorageAPI;
   public readonly encryptedFolders: EncryptedFoldersAPI;
   public readonly localsend: LocalSendAPI;
-  public readonly spaces: SpacesAPI;
   public readonly shell: ShellAPI;
   public readonly passwords: PasswordsAPI;
   public readonly contacts: ContactsAPI;
@@ -81,7 +79,6 @@ export abstract class ClientBase {
     this.remoteStorage = new RemoteStorageAPI(client);
     this.encryptedFolders = new EncryptedFoldersAPI(client);
     this.localsend = new LocalSendAPI(client);
-    this.spaces = new SpacesAPI(client);
     this.shell = new ShellAPI(client);
     this.passwords = new PasswordsAPI(client);
     this.contacts = new ContactsAPI(client);

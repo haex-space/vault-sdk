@@ -260,7 +260,7 @@ export async function encryptCrdtData(
 
 /**
  * Wraps (encrypts) a key with another key using AES-GCM
- * Used for key hierarchies (e.g., master key -> space key -> file key)
+ * Used for key hierarchies (e.g., master key -> group key -> file key)
  * Returns: nonce (12 bytes) + ciphertext as Uint8Array
  */
 export async function wrapKey(

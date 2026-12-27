@@ -1,5 +1,5 @@
 import { importPublicKeyForKeyAgreementAsync, importPrivateKeyForKeyAgreementAsync, KEY_AGREEMENT_ALGO } from './userKeypair'
-import { arrayBufferToBase64, base64ToArrayBuffer, generateVaultKey, encryptString, decryptString } from './vaultKey'
+import { arrayBufferToBase64, base64ToArrayBuffer } from './vaultKey'
 
 export interface SealedData {
   encryptedData: string
@@ -7,9 +7,8 @@ export interface SealedData {
   ephemeralPublicKey: string
 }
 
-export function generateSpaceKey(): Uint8Array<ArrayBuffer> {
-  return generateVaultKey() // 32 random bytes
-}
+/** Part of the key derivation: changing it makes existing sealed data unreadable. */
+const HKDF_INFO = new TextEncoder().encode('haex-space-key')
 
 export async function encryptWithPublicKeyAsync(
   data: Uint8Array<ArrayBuffer>, recipientPublicKeyBase64: string,
@@ -23,7 +22,7 @@ export async function encryptWithPublicKeyAsync(
 
   const aesKey = await crypto.subtle.deriveKey(
     { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0),
-      info: new TextEncoder().encode('haex-space-key') },
+      info: HKDF_INFO },
     await crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']),
     { name: 'AES-GCM', length: 256 }, false, ['encrypt'],
   )
@@ -53,7 +52,7 @@ export async function decryptWithPrivateKeyAsync(
 
   const aesKey = await crypto.subtle.deriveKey(
     { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0),
-      info: new TextEncoder().encode('haex-space-key') },
+      info: HKDF_INFO },
     await crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']),
     { name: 'AES-GCM', length: 256 }, false, ['decrypt'],
   )
@@ -64,33 +63,4 @@ export async function decryptWithPrivateKeyAsync(
   )
 
   return new Uint8Array(decrypted)
-}
-
-/**
- * Encrypt a space name using the raw space key.
- * Returns the encrypted name and nonce as base64 strings.
- */
-export async function encryptSpaceNameAsync(
-  spaceKey: Uint8Array,
-  spaceName: string,
-): Promise<{ encryptedName: string; nameNonce: string }> {
-  const cryptoKey = await crypto.subtle.importKey(
-    'raw', new Uint8Array(spaceKey).buffer as ArrayBuffer, { name: 'AES-GCM' }, false, ['encrypt'],
-  )
-  const { encryptedData, nonce } = await encryptString(spaceName, cryptoKey)
-  return { encryptedName: encryptedData, nameNonce: nonce }
-}
-
-/**
- * Decrypt a space name using the raw space key.
- */
-export async function decryptSpaceNameAsync(
-  spaceKey: Uint8Array,
-  encryptedName: string,
-  nameNonce: string,
-): Promise<string> {
-  const cryptoKey = await crypto.subtle.importKey(
-    'raw', new Uint8Array(spaceKey).buffer as ArrayBuffer, { name: 'AES-GCM' }, false, ['decrypt'],
-  )
-  return decryptString(encryptedName, nameNonce, cryptoKey)
 }
