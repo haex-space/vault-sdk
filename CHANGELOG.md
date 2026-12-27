@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.1.0](https://github.com/haex-space/vault-sdk/compare/v7.0.0...v7.1.0) (2026-12-27)
+
+
+### Features
+
+* **filesystem:** read big files as streams ([465140d](https://github.com/haex-space/vault-sdk/commit/465140d67d0a2f8d515bc2c1dba53aa38627e5f5))
+* **filesystem:** read big files as streams ([c423ed2](https://github.com/haex-space/vault-sdk/commit/c423ed24daf4331ecea8744d07ce62406b4dae51))
+
 ## [7.0.0](https://github.com/haex-space/vault-sdk/compare/v6.6.1...v7.0.0) (2026-12-27)
 
 
