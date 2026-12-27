@@ -47,6 +47,12 @@ export const FILESYSTEM_COMMANDS = {
   /** Get well-known system directory paths */
   knownPaths: "extension_filesystem_known_paths",
 
+  // Streams for files too big for readFile
+  /** Open a stream over a file; returns an address for the frame's own fetch */
+  openStream: "extension_filesystem_open_stream",
+  /** End a stream */
+  closeStream: "extension_filesystem_close_stream",
+
   // File watcher operations
   /** Start watching a directory for changes */
   watch: "extension_filesystem_watch",

@@ -1054,6 +1054,24 @@ const sure = await client.dialog.confirm({
 if (sure) await deleteNoteAsync(id);
 ```
 
+### Big Files: Streams
+
+`readFile` passes the whole file through one answer, which ends at about 12 MiB. Read bigger files
+through a stream. It needs the same `filesystem` permission as `readFile`, and at most 16 streams can
+be open at once.
+
+```ts
+const stream = await client.filesystem.openStream(path);
+try {
+  const bytes = new Uint8Array(await (await fetch(stream.url)).arrayBuffer());
+} finally {
+  await client.filesystem.closeStream(stream.streamId);
+}
+```
+
+The address of a stream is for the frame's own `fetch` and media elements only; it means nothing
+outside the extension's frame.
+
 ### Openers: Taking Over a Kind of Link
 
 An extension can take over a kind of link from its host. Today there is one, `mail.compose`: where a
