@@ -1,5 +1,21 @@
 # Changelog
 
+## [7.0.0](https://github.com/haex-space/vault-sdk/compare/v6.6.1...v7.0.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* client.spaces, SPACE_COMMANDS, the space types and the space key and challenge functions are gone. encryptWithPublicKeyAsync and decryptWithPrivateKeyAsync stay and read data sealed before.
+
+### Bug Fixes
+
+* **speckit:** stop tracking the extension registry ([a9506d1](https://github.com/haex-space/vault-sdk/commit/a9506d16596fab9b254cc8d631bdf8725cf31fa7))
+
+
+### Code Refactoring
+
+* remove the shared spaces API ([4958aa4](https://github.com/haex-space/vault-sdk/commit/4958aa4183993c8b1b8cddf2977b1e12aa48c4d9))
+
 ## [6.6.1](https://github.com/haex-space/vault-sdk/compare/v6.6.0...v6.6.1) (2026-12-25)
 
 
