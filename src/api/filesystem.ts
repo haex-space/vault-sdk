@@ -172,6 +172,17 @@ export enum KnownPath {
  */
 export type KnownPaths = Partial<Record<KnownPath, string>>;
 
+/** A file opened for reading in parts */
+export interface FileStream {
+  /** Names the stream to `closeStream` */
+  streamId: string;
+  /** For the frame's own `fetch` and media elements only */
+  url: string;
+  /** Size in bytes, read from the open file */
+  size: number;
+  mimeType: string;
+}
+
 export class FilesystemAPI {
   constructor(private client: HaexVaultSdk) {}
 
@@ -403,6 +414,27 @@ export class FilesystemAPI {
       FILESYSTEM_COMMANDS.copy,
       { from, to }
     );
+  }
+
+  // ==========================================================================
+  // Streams (files too big for readFile)
+  // ==========================================================================
+
+  /**
+   * Open a file for reading in parts. Needs the same permission as `readFile`.
+   * Read `url` with `fetch`, then end the stream with `closeStream`.
+   * @param path Absolute path (a chosen document cannot be streamed yet)
+   */
+  async openStream(path: string): Promise<FileStream> {
+    return this.client.request<FileStream>(FILESYSTEM_COMMANDS.openStream, { path });
+  }
+
+  /**
+   * End a stream. A stream that already ended is reported as not found.
+   * @param streamId From `openStream`
+   */
+  async closeStream(streamId: string): Promise<void> {
+    await this.client.request(FILESYSTEM_COMMANDS.closeStream, { streamId });
   }
 
   // ==========================================================================

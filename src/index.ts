@@ -15,6 +15,7 @@ export type {
   SelectFolderOptions,
   SelectFileOptions,
   KnownPaths,
+  FileStream,
 } from "./api/filesystem";
 export { WebAPI } from "./api/web";
 export { WebSocketAPI } from "./api/webSocket";
