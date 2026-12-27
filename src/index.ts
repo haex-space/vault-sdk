@@ -30,7 +30,6 @@ export type {
 } from "./api/encryptedFolders";
 export { ENCRYPTED_FOLDER_COMMANDS, type EncryptedFolderCommand } from "./commands/encryptedFolders";
 export { LocalSendAPI, LOCALSEND_EVENTS } from "./api/localsend";
-export { SpacesAPI, type SpaceAssignment } from "./api/spaces";
 export { ShellAPI } from "./api/shell";
 export type {
   ShellCreateOptions,
@@ -177,8 +176,6 @@ export type {
   RefreshRequest as SyncServerRefreshRequest,
   ServerInfo as SyncServerInfo,
   ErrorResponse as SyncServerErrorResponse,
-  CreateSpaceRequest,
-  InviteMemberRequest,
   RegisterKeypairRequest,
 } from "./api/syncServer";
 
@@ -260,17 +257,6 @@ export {
   canExternalClientSendRequests,
 } from "./types/external";
 
-export {
-  type SharedSpace,
-  type SpaceMemberInfo,
-  type SpaceMember,
-  type SpaceKeyGrantInfo,
-  type SpaceInvite,
-  type SpaceAccessTokenInfo,
-  type DecryptedSpace,
-  type SyncBackendInfo,
-} from "./types/spaces";
-
 // Export event constants
 export { HAEXTENSION_EVENTS, type HaextensionEvent, EXTERNAL_EVENTS, type ExternalEvent, SHELL_EVENTS, type ShellEvent, WEB_SOCKET_EVENTS, type WebSocketEvent, NOTIFICATION_EVENTS, type NotificationEvent, OPENER_EVENTS, type OpenerEvent, MAIL_EVENTS, type MailEvent, MODEL_JOB_EVENTS, type ModelJobEvent, PEERS_EVENTS, type PeersEvent } from './events';
 
@@ -279,9 +265,6 @@ export { HAEXSPACE_MESSAGE_TYPES, type HaexspaceMessageType } from './messages';
 
 // Export Tauri command constants (for use in other projects like haex-vault)
 export { TAURI_COMMANDS, type TauriCommand } from './commands';
-
-// Export space command constants (for use in vault handler)
-export { SPACE_COMMANDS, type SpaceCommand } from './commands/spaces';
 
 // Export polyfill utilities for manual control if needed
 export {
@@ -338,15 +321,12 @@ export {
   base58btcDecode,
 } from './crypto/didKey';
 
-// Export space key crypto utilities
+// Export public-key encryption utilities
 export {
-  generateSpaceKey,
   encryptWithPublicKeyAsync,
   decryptWithPrivateKeyAsync,
-  encryptSpaceNameAsync,
-  decryptSpaceNameAsync,
   type SealedData,
-} from './crypto/spaceKey';
+} from './crypto/sealing';
 
 // Export claim signing utilities
 export {
@@ -358,8 +338,6 @@ export {
 export {
   signRecordAsync,
   verifyRecordSignatureAsync,
-  signSpaceChallengeAsync,
-  verifySpaceChallengeAsync,
   type SignableRecord,
 } from './crypto/recordSigning';
 

@@ -130,23 +130,8 @@ export interface ErrorResponse {
 }
 
 // ============================================================================
-// Shared Space API Types
+// Keypair API Types
 // ============================================================================
-
-export interface CreateSpaceRequest {
-  id: string
-  encryptedName: string
-  nameNonce: string
-  label: string // Creator's own label
-  keyGrant: { encryptedSpaceKey: string; keyNonce: string; ephemeralPublicKey: string }
-}
-
-export interface InviteMemberRequest {
-  publicKey: string
-  label: string
-  capabilities: string[]
-  keyGrant: { encryptedSpaceKey: string; keyNonce: string; ephemeralPublicKey: string; generation: number }
-}
 
 export interface RegisterKeypairRequest {
   publicKey: string

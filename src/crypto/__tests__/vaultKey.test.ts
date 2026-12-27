@@ -132,54 +132,54 @@ describe('vaultKey crypto utilities', () => {
   })
 
   // ============================================================================
-  // Key Hierarchy Tests (Master Key -> Space Key -> File Key)
+  // Key Hierarchy Tests (Master Key -> Group Key -> File Key)
   // ============================================================================
 
   describe('Key Hierarchy', () => {
-    it('should support full key hierarchy (master -> space -> file)', async () => {
+    it('should support full key hierarchy (master -> group -> file)', async () => {
       // Generate keys at each level
       const masterKey = generateVaultKey()
-      const spaceKey = generateVaultKey()
+      const groupKey = generateVaultKey()
       const fileKey = generateVaultKey()
 
-      // Wrap space key with master key
-      const wrappedSpaceKey = await wrapKey(spaceKey, masterKey)
+      // Wrap group key with master key
+      const wrappedGroupKey = await wrapKey(groupKey, masterKey)
 
-      // Wrap file key with space key
-      const wrappedFileKey = await wrapKey(fileKey, spaceKey)
+      // Wrap file key with group key
+      const wrappedFileKey = await wrapKey(fileKey, groupKey)
 
       // Simulate accessing the file:
-      // 1. Unwrap space key with master key
-      const recoveredSpaceKey = await unwrapKey(wrappedSpaceKey, masterKey)
+      // 1. Unwrap group key with master key
+      const recoveredGroupKey = await unwrapKey(wrappedGroupKey, masterKey)
 
-      // 2. Unwrap file key with space key
-      const recoveredFileKey = await unwrapKey(wrappedFileKey, recoveredSpaceKey)
+      // 2. Unwrap file key with group key
+      const recoveredFileKey = await unwrapKey(wrappedFileKey, recoveredGroupKey)
 
       // Verify we got the original file key
       expect(arrayBufferToBase64(recoveredFileKey)).toBe(arrayBufferToBase64(fileKey))
     })
 
-    it('should support shared space scenario (multiple users)', async () => {
-      // User A creates a space
+    it('should support shared group scenario (multiple users)', async () => {
+      // User A creates a group
       const userAMasterKey = generateVaultKey()
-      const sharedSpaceKey = generateVaultKey()
-      const wrappedForA = await wrapKey(sharedSpaceKey, userAMasterKey)
+      const sharedGroupKey = generateVaultKey()
+      const wrappedForA = await wrapKey(sharedGroupKey, userAMasterKey)
 
-      // User B is invited (space key wrapped with their master key)
+      // User B is invited (group key wrapped with their master key)
       const userBMasterKey = generateVaultKey()
-      const wrappedForB = await wrapKey(sharedSpaceKey, userBMasterKey)
+      const wrappedForB = await wrapKey(sharedGroupKey, userBMasterKey)
 
-      // Create a file in the shared space
+      // Create a file in the shared group
       const fileKey = generateVaultKey()
-      const wrappedFileKey = await wrapKey(fileKey, sharedSpaceKey)
+      const wrappedFileKey = await wrapKey(fileKey, sharedGroupKey)
 
       // User A accesses the file
-      const aSpaceKey = await unwrapKey(wrappedForA, userAMasterKey)
-      const aFileKey = await unwrapKey(wrappedFileKey, aSpaceKey)
+      const aGroupKey = await unwrapKey(wrappedForA, userAMasterKey)
+      const aFileKey = await unwrapKey(wrappedFileKey, aGroupKey)
 
       // User B accesses the same file
-      const bSpaceKey = await unwrapKey(wrappedForB, userBMasterKey)
-      const bFileKey = await unwrapKey(wrappedFileKey, bSpaceKey)
+      const bGroupKey = await unwrapKey(wrappedForB, userBMasterKey)
+      const bFileKey = await unwrapKey(wrappedFileKey, bGroupKey)
 
       // Both should get the same file key
       expect(arrayBufferToBase64(aFileKey)).toBe(arrayBufferToBase64(bFileKey))
@@ -188,62 +188,62 @@ describe('vaultKey crypto utilities', () => {
 
     it('should support key rotation scenario', async () => {
       const masterKey = generateVaultKey()
-      const originalSpaceKey = generateVaultKey()
+      const originalGroupKey = generateVaultKey()
 
-      // Create a file with the original space key
+      // Create a file with the original group key
       const fileKey = generateVaultKey()
-      const wrappedFileKeyV1 = await wrapKey(fileKey, originalSpaceKey)
+      const wrappedFileKeyV1 = await wrapKey(fileKey, originalGroupKey)
 
-      // Rotate to new space key
-      const newSpaceKey = generateVaultKey()
+      // Rotate to new group key
+      const newGroupKey = generateVaultKey()
 
-      // Re-wrap file key with new space key
-      const recoveredFileKey = await unwrapKey(wrappedFileKeyV1, originalSpaceKey)
-      const wrappedFileKeyV2 = await wrapKey(recoveredFileKey, newSpaceKey)
+      // Re-wrap file key with new group key
+      const recoveredFileKey = await unwrapKey(wrappedFileKeyV1, originalGroupKey)
+      const wrappedFileKeyV2 = await wrapKey(recoveredFileKey, newGroupKey)
 
-      // Wrap new space key with master key
-      const wrappedNewSpaceKey = await wrapKey(newSpaceKey, masterKey)
+      // Wrap new group key with master key
+      const wrappedNewGroupKey = await wrapKey(newGroupKey, masterKey)
 
       // Access file with new hierarchy
-      const spaceKey = await unwrapKey(wrappedNewSpaceKey, masterKey)
-      const finalFileKey = await unwrapKey(wrappedFileKeyV2, spaceKey)
+      const groupKey = await unwrapKey(wrappedNewGroupKey, masterKey)
+      const finalFileKey = await unwrapKey(wrappedFileKeyV2, groupKey)
 
       expect(arrayBufferToBase64(finalFileKey)).toBe(arrayBufferToBase64(fileKey))
     })
 
     it('should support revoke access scenario', async () => {
-      // Two users with access to a space
+      // Two users with access to a group
       const userAMasterKey = generateVaultKey()
       const userBMasterKey = generateVaultKey()
-      const spaceKey = generateVaultKey()
+      const groupKey = generateVaultKey()
 
-      const wrappedForA = await wrapKey(spaceKey, userAMasterKey)
-      const wrappedForB = await wrapKey(spaceKey, userBMasterKey)
+      const wrappedForA = await wrapKey(groupKey, userAMasterKey)
+      const wrappedForB = await wrapKey(groupKey, userBMasterKey)
 
       const fileKey = generateVaultKey()
-      const wrappedFileKey = await wrapKey(fileKey, spaceKey)
+      const wrappedFileKey = await wrapKey(fileKey, groupKey)
 
       // Both users can access initially
-      const aSpaceKey = await unwrapKey(wrappedForA, userAMasterKey)
-      const aFileKey = await unwrapKey(wrappedFileKey, aSpaceKey)
+      const aGroupKey = await unwrapKey(wrappedForA, userAMasterKey)
+      const aFileKey = await unwrapKey(wrappedFileKey, aGroupKey)
       expect(arrayBufferToBase64(aFileKey)).toBe(arrayBufferToBase64(fileKey))
 
-      // Revoke User B's access by rotating space key
-      const newSpaceKey = generateVaultKey()
-      const newWrappedForA = await wrapKey(newSpaceKey, userAMasterKey)
+      // Revoke User B's access by rotating group key
+      const newGroupKey = generateVaultKey()
+      const newWrappedForA = await wrapKey(newGroupKey, userAMasterKey)
       // Note: We don't create newWrappedForB - User B is revoked
 
-      // Re-wrap file key with new space key
-      const newWrappedFileKey = await wrapKey(fileKey, newSpaceKey)
+      // Re-wrap file key with new group key
+      const newWrappedFileKey = await wrapKey(fileKey, newGroupKey)
 
       // User A can still access with new keys
-      const aNewSpaceKey = await unwrapKey(newWrappedForA, userAMasterKey)
-      const aNewFileKey = await unwrapKey(newWrappedFileKey, aNewSpaceKey)
+      const aNewGroupKey = await unwrapKey(newWrappedForA, userAMasterKey)
+      const aNewFileKey = await unwrapKey(newWrappedFileKey, aNewGroupKey)
       expect(arrayBufferToBase64(aNewFileKey)).toBe(arrayBufferToBase64(fileKey))
 
       // User B cannot access with old keys
-      const bOldSpaceKey = await unwrapKey(wrappedForB, userBMasterKey)
-      await expect(unwrapKey(newWrappedFileKey, bOldSpaceKey)).rejects.toThrow()
+      const bOldGroupKey = await unwrapKey(wrappedForB, userBMasterKey)
+      await expect(unwrapKey(newWrappedFileKey, bOldGroupKey)).rejects.toThrow()
     })
   })
 

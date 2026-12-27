@@ -28,7 +28,6 @@ export * from "./extension";
 export * from "./remoteStorage";
 export * from "./encryptedFolders";
 export * from "./localsend";
-export * from "./spaces";
 export * from "./shell";
 export * from "./passwords";
 export * from "./contacts";
@@ -49,7 +48,6 @@ import { EXTENSION_COMMANDS } from "./extension";
 import { REMOTE_STORAGE_COMMANDS } from "./remoteStorage";
 import { ENCRYPTED_FOLDER_COMMANDS } from "./encryptedFolders";
 import { LOCALSEND_COMMANDS } from "./localsend";
-import { SPACE_COMMANDS } from "./spaces";
 import { SHELL_COMMANDS } from "./shell";
 import { PASSWORD_COMMANDS } from "./passwords";
 import { CONTACT_COMMANDS } from "./contacts";
@@ -70,7 +68,6 @@ export const TAURI_COMMANDS = {
   remoteStorage: REMOTE_STORAGE_COMMANDS,
   encryptedFolders: ENCRYPTED_FOLDER_COMMANDS,
   localsend: LOCALSEND_COMMANDS,
-  spaces: SPACE_COMMANDS,
   shell: SHELL_COMMANDS,
   passwords: PASSWORD_COMMANDS,
   contacts: CONTACT_COMMANDS,
@@ -93,7 +90,6 @@ export type TauriCommand =
   | (typeof REMOTE_STORAGE_COMMANDS)[keyof typeof REMOTE_STORAGE_COMMANDS]
   | (typeof ENCRYPTED_FOLDER_COMMANDS)[keyof typeof ENCRYPTED_FOLDER_COMMANDS]
   | (typeof LOCALSEND_COMMANDS)[keyof typeof LOCALSEND_COMMANDS]
-  | (typeof SPACE_COMMANDS)[keyof typeof SPACE_COMMANDS]
   | (typeof SHELL_COMMANDS)[keyof typeof SHELL_COMMANDS]
   | (typeof PASSWORD_COMMANDS)[keyof typeof PASSWORD_COMMANDS]
   | (typeof CONTACT_COMMANDS)[keyof typeof CONTACT_COMMANDS]
