@@ -22,6 +22,8 @@ export interface BackendBlock {
   component: string;
   /** The interface version the component was built for, for example `haex:backend@0.1.0`. */
   world: string;
+  /** The host may run the backend without a page of the extension. Default false. */
+  background?: boolean;
   /** What the extension would like per call. */
   resources?: {
     /** Wall-clock time in milliseconds. */
@@ -52,6 +54,8 @@ export interface ManifestTool {
   effect: ManifestToolEffect;
   /** Sentences a user would ask the tool with; the host matches messages against them. */
   examples: { de: string[]; en: string[] };
+  /** The extension's backend serves the tool, not `sdk.tools` of a page. Needs a `backend` block. */
+  backend?: boolean;
 }
 
 export interface ExtensionManifest {

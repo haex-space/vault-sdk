@@ -210,3 +210,13 @@ fn names_the_first_broken_rule_when_several_are_broken() {
         .unwrap_err()
         .starts_with("backend.world must have the form"));
 }
+
+#[test]
+fn accepts_background_as_a_boolean_and_nothing_else() {
+    assert_eq!(check(&block(r#","background":true"#)), Ok(()));
+    assert_eq!(check(&block(r#","background":false"#)), Ok(()));
+    for value in ["1", r#""yes""#, "null", "{}"] {
+        let error = check(&block(&format!(r#","background":{value}"#))).unwrap_err();
+        assert_eq!(error, "backend.background is not true or false", "{value}");
+    }
+}

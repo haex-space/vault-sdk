@@ -10,7 +10,7 @@ use crate::jcs::JsonValue;
 use crate::sign::SignedFile;
 
 /// The keys of the block.
-const BLOCK_KEYS: [&str; 3] = ["component", "world", "resources"];
+const BLOCK_KEYS: [&str; 4] = ["component", "world", "resources", "background"];
 /// The keys of `resources`: what the extension would like, per invocation.
 const RESOURCE_KEYS: [&str; 3] = ["wallClockMs", "memoryMiB", "fuel"];
 
@@ -46,6 +46,14 @@ pub fn check_backend(backend: &JsonValue, files: &[SignedFile]) -> Result<(), St
     };
     if !is_valid_world(world) {
         return Err("backend.world must have the form haex:<name>@<major>.<minor>.<patch>".into());
+    }
+
+    // Whether the host may run the backend without a page of the extension (haex-vault spec 132).
+    if block
+        .get("background")
+        .is_some_and(|value| !matches!(value, JsonValue::Bool(_)))
+    {
+        return Err("backend.background is not true or false".into());
     }
 
     if let Some(resources) = block.get("resources") {

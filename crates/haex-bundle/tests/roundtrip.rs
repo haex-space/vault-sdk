@@ -230,3 +230,18 @@ fn a_stored_entry_that_claims_a_bigger_size_is_rejected_by_the_reader() {
         ErrorKind::ArchiveInvalid
     );
 }
+
+#[test]
+fn a_backend_tool_needs_a_backend_block() {
+    let tool = r#"{"name":"fetch","title":{"de":"Holen","en":"Fetch"},"description":"Fetches.","inputSchema":{"type":"object"},"effect":"read","examples":{"de":["Hole."],"en":["Fetch."]},"backend":true}"#;
+    let manifest = parse_restricted(&format!(
+        r#"{{"name":"demo","version":"1.0.0","migrationsDir":"db","tools":[{tool}]}}"#
+    ))
+    .unwrap();
+    let error = build_archive(files(), manifest, &key()).unwrap_err();
+    assert_eq!(error.kind, ErrorKind::ManifestInvalid);
+    assert!(
+        error.to_string().contains("needs a backend block"),
+        "{error}"
+    );
+}

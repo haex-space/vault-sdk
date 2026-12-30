@@ -1124,6 +1124,8 @@ Declare it in `haextension/manifest.json`:
   check only reads its form; which versions a host supports is the host's own business.
 - `resources` is optional and says what the extension would like per call (`wallClockMs`, `memoryMiB`, `fuel`, each a positive
   integer). The host's own limits apply.
+- `background` is optional (`true` or `false`): the host may run the backend without a page of the extension. The invocation's
+  `kind` is then `background`.
 
 The bundle check (`haex sign`, `haex verify`, and the host at install) refuses a block that breaks these rules with
 `manifest_invalid` and the rule named. It does not look inside the component: the host checks that it is a valid component that
@@ -1173,6 +1175,8 @@ tool in `haextension/manifest.json`; the bundle check (`haex sign`, `haex verify
 ```
 
 - `name`: `[a-z][a-z0-9_]{0,31}`, unique; at most 32 tools.
+- `backend` is optional (`true` or `false`): the backend serves the tool instead of a page, with an invocation of `kind`
+  `tool`. A manifest with such a tool needs a `backend` block.
 - `effect`: `read`, `change` or `destructive`. The user confirms the tools at install, and the host asks
   before a call according to the effect.
 - `inputSchema`: `type`, `description`, `properties`, `required`, `items`, `enum`; integers only, since the
