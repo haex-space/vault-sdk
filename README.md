@@ -1147,7 +1147,9 @@ result. A call that fails rejects with a `BackendCallError` whose `class` says w
 extension's storage or database. A request of the backend that needs a permission the manifest did not declare raises the usual
 prompt; the call ends, the client repeats it after the answer, so **make every request that may prompt before the first write,
 or make the writes idempotent.** A run without a page (background or tool) never prompts: only stored permissions count, and
-anything else is denied.
+anything else is denied. Such a run can also use only part of the host's methods (database, extension store, web, files,
+mail, contacts, passwords, remote storage, notifications; no dialogs and nothing that outlives the run, such as watches);
+the rest answer "not supported".
 
 ### Tools for the Host's Agent
 
@@ -1198,7 +1200,8 @@ client.tools.register("count_unread", async (input, { signal }) => {
 });
 ```
 
-The SDK checks the input against the schema before your function runs; a string result is returned as
+The SDK checks the input against the schema before your function runs (a tool with `backend: true` does not pass through
+the SDK, so the backend checks its `payload` itself); a string result is returned as
 text, anything else as JSON. `signal` aborts when the host cancels the call. The host speaks MCP with the
 SDK over the extension's port (message type `haexspace:mcp`); the SDK sends no requests to the host on it.
 

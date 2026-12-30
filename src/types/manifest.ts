@@ -38,7 +38,8 @@ export interface BackendBlock {
 
 /**
  * A tool an extension offers to the agent of its host, declared in the signed manifest and served
- * by `sdk.tools` (haex-vault spec 018, `contracts/manifest-tools.md`). The bundle check enforces the
+ * by `sdk.tools` (haex-vault spec 018, `contracts/manifest-tools.md`), or by the backend with
+ * `backend: true` (haex-vault spec 132). The bundle check enforces the
  * limits: a name of `[a-z][a-z0-9_]{0,31}`, titles of 1–80 characters, a description of 1–1024,
  * 1–10 examples per language of 1–200 characters each, at most 32 tools. The manifest is canonical
  * JSON without fractions, so the schema holds integers only.
