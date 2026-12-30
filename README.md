@@ -1103,7 +1103,7 @@ A request waits 15 seconds for the extension; `take()` gives `null` when none wa
 
 ### A Backend for the Extension
 
-An extension can ship a backend: a WebAssembly component in its bundle that the host runs when the page calls it. It is for
+An extension can ship a backend: a WebAssembly component in its bundle that the host runs when the page calls it and, if the manifest asks for it, without a page. It is for
 computation off the interface thread and for logic that does not depend on the page's code. The backend has no rights of its
 own: every request it makes is checked against the extension's permissions, exactly like the same request from the page.
 
@@ -1124,8 +1124,9 @@ Declare it in `haextension/manifest.json`:
   check only reads its form; which versions a host supports is the host's own business.
 - `resources` is optional and says what the extension would like per call (`wallClockMs`, `memoryMiB`, `fuel`, each a positive
   integer). The host's own limits apply.
-- `background` is optional (`true` or `false`): the host may run the backend without a page of the extension. The invocation's
-  `kind` is then `background`.
+- `background` is optional (`true` or `false`): the host may run the backend without a page of the extension. The invocation is
+  `{ "kind": "background", "name": "background", "payload": null }` and the result is ignored. A host that does not know this
+  key (before haex-vault spec 132) refuses to install the manifest, even if the value is `false`.
 
 The bundle check (`haex sign`, `haex verify`, and the host at install) refuses a block that breaks these rules with
 `manifest_invalid` and the rule named. It does not look inside the component: the host checks that it is a valid component that
@@ -1145,7 +1146,8 @@ result. A call that fails rejects with a `BackendCallError` whose `class` says w
 `permission_denied`. Every call starts from a clean state and nothing in memory survives to the next, so keep state in the
 extension's storage or database. A request of the backend that needs a permission the manifest did not declare raises the usual
 prompt; the call ends, the client repeats it after the answer, so **make every request that may prompt before the first write,
-or make the writes idempotent.**
+or make the writes idempotent.** A run without a page (background or tool) never prompts: only stored permissions count, and
+anything else is denied.
 
 ### Tools for the Host's Agent
 
@@ -1175,8 +1177,11 @@ tool in `haextension/manifest.json`; the bundle check (`haex sign`, `haex verify
 ```
 
 - `name`: `[a-z][a-z0-9_]{0,31}`, unique; at most 32 tools.
-- `backend` is optional (`true` or `false`): the backend serves the tool instead of a page, with an invocation of `kind`
-  `tool`. A manifest with such a tool needs a `backend` block.
+- `backend` is optional (`true` or `false`): the backend serves the tool instead of a page, so `sdk.tools.register` refuses
+  it. A manifest with such a tool needs a `backend` block. The invocation is
+  `{ "kind": "tool", "name": "<tool>", "payload": <arguments> }`; an `ok` string goes to the agent as it is, any other `ok`
+  value as JSON text. A backend that only accepts `kind: "call"` has to accept `tool` too. A host that does not know this key
+  (before haex-vault spec 132) refuses to install the manifest, even if the value is `false`.
 - `effect`: `read`, `change` or `destructive`. The user confirms the tools at install, and the host asks
   before a call according to the effect.
 - `inputSchema`: `type`, `description`, `properties`, `required`, `items`, `enum`; integers only, since the

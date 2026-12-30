@@ -39,13 +39,17 @@ export class ToolsAPI {
   }
 
   /**
-   * Runs `handler` when the host calls the tool `name`. The tool must be declared in the manifest.
+   * Runs `handler` when the host calls the tool `name`. The tool must be declared in the manifest,
+   * without `backend: true`.
    * Returns a function that unregisters the handler; the host then no longer sees the tool.
    */
   register(name: string, handler: ToolHandler): () => void {
-    const declared = this.options.manifest()?.tools?.some((tool) => tool.name === name) ?? false;
+    const declared = this.options.manifest()?.tools?.find((tool) => tool.name === name);
     if (!declared) {
       throw new Error(`The tool ${name} is not declared in the manifest's tools`);
+    }
+    if (declared.backend === true) {
+      throw new Error(`The tool ${name} is served by the backend, a page cannot register it`);
     }
     this.handlers.set(name, handler);
     return () => {

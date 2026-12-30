@@ -10,7 +10,8 @@ export type ManifestToolEffect = "read" | "change" | "destructive";
 
 /**
  * The backend an extension ships: a WebAssembly component in the bundle that the host runs when the
- * extension's frame calls `client.backend.call` (haex-vault spec 110, `contracts/manifest-backend.md`).
+ * extension's frame calls `client.backend.call` (haex-vault spec 110, `contracts/manifest-backend.md`), and,
+ * if the block or a tool asks for it, without a frame (haex-vault spec 132).
  * The bundle check enforces the shape: `component` is a bundle path ending in `.wasm` that names a file of
  * the bundle, `world` has the form `haex:<name>@<major>.<minor>.<patch>`, and every key of `resources` is
  * a positive integer. It does not look inside the component and does not know which interface versions a
@@ -109,7 +110,8 @@ export interface ExtensionManifest {
   openers?: string[] | null;
   /**
    * The backend the extension ships (haex-vault spec 110): a WebAssembly component in the bundle that
-   * the host runs when the frame calls `client.backend.call`. Absent or `null`: no backend.
+   * the host runs when the frame calls `client.backend.call`, in the background, or to serve a tool.
+   * Absent or `null`: no backend.
    */
   backend?: BackendBlock | null;
   /**
