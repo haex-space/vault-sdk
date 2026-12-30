@@ -268,6 +268,11 @@ fn assert_valid_manifest(
     }
     if let Some(tools) = field("tools") {
         crate::tools::check_tools(tools).map_err(invalid)?;
+        if crate::tools::has_backend_tool(tools) && field("backend").is_none() {
+            return Err(invalid(
+                "a tool with backend: true needs a backend block".into(),
+            ));
+        }
     }
     if let Some(openers) = field("openers") {
         crate::openers::check_openers(openers).map_err(invalid)?;

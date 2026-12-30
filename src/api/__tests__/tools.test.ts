@@ -34,6 +34,12 @@ describe('ToolsAPI.register', () => {
     expect(() => tools.register('delete_all', () => 'x')).toThrow(/not declared/)
   })
 
+  it('refuses a tool the backend serves', () => {
+    const served = { ...manifest, tools: manifest.tools!.map((tool) => ({ ...tool, backend: true })) }
+    const tools = new ToolsAPI({ manifest: () => served, send: () => {} })
+    expect(() => tools.register('count_unread', () => 'x')).toThrow(/served by the backend/)
+  })
+
   it('stops offering a tool once it is unregistered', async () => {
     const sent: Record<string, unknown>[] = []
     const tools = new ToolsAPI({ manifest: () => manifest, send: (message) => sent.push(message) })

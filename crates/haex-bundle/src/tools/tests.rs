@@ -22,3 +22,20 @@ fn rejects_unsupported_keywords_in_array_item_schemas() {
     let error = check_tools(&manifest).unwrap_err();
     assert!(error.contains("unknown key pattern"), "{error}");
 }
+
+fn tool_with(extra: &str) -> crate::jcs::JsonValue {
+    parse_restricted(&format!(
+        r#"[{{"name":"fetch","title":{{"de":"Holen","en":"Fetch"}},"description":"Fetches.","inputSchema":{{"type":"object"}},"effect":"read","examples":{{"de":["Hole."],"en":["Fetch."]}}{extra}}}]"#
+    ))
+    .unwrap()
+}
+
+#[test]
+fn accepts_backend_as_a_boolean_and_nothing_else() {
+    assert_eq!(check_tools(&tool_with(r#","backend":true"#)), Ok(()));
+    assert_eq!(check_tools(&tool_with(r#","backend":false"#)), Ok(()));
+    for value in ["1", r#""yes""#, "null"] {
+        let error = check_tools(&tool_with(&format!(r#","backend":{value}"#))).unwrap_err();
+        assert!(error.contains("backend is not true or false"), "{error}");
+    }
+}

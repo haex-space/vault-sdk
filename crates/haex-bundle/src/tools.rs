@@ -16,7 +16,8 @@ const MAX_EXAMPLE_CHARS: usize = 200;
 const MAX_SCHEMA_DEPTH: usize = 8;
 const LANGUAGES: [&str; 2] = ["de", "en"];
 const EFFECTS: [&str; 3] = ["read", "change", "destructive"];
-const TOOL_KEYS: [&str; 6] = [
+const TOOL_KEYS: [&str; 7] = [
+    "backend",
     "description",
     "effect",
     "examples",
@@ -57,6 +58,14 @@ pub fn check_tools(tools: &JsonValue) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether a tool of an accepted `tools` value is served by the backend.
+pub(crate) fn has_backend_tool(tools: &JsonValue) -> bool {
+    matches!(tools, JsonValue::Array(tools) if tools.iter().any(|tool| {
+        tool.as_object()
+            .is_some_and(|tool| tool.get("backend") == Some(&JsonValue::Bool(true)))
+    }))
+}
+
 fn check_tool(tool: &BTreeMap<String, JsonValue>) -> Result<&str, String> {
     if let Some(key) = tool.keys().find(|key| !TOOL_KEYS.contains(&key.as_str())) {
         return Err(format!("unknown key {key}"));
@@ -73,6 +82,13 @@ fn check_tool(tool: &BTreeMap<String, JsonValue>) -> Result<&str, String> {
         return Err(format!(
             "description must be text of 1 to {MAX_DESCRIPTION_CHARS} characters"
         ));
+    }
+    // The backend serves the tool, not the page (haex-vault spec 132).
+    if tool
+        .get("backend")
+        .is_some_and(|value| !matches!(value, JsonValue::Bool(_)))
+    {
+        return Err("backend is not true or false".into());
     }
     check_schema(tool.get("inputSchema"))?;
     let effect = tool.get("effect").and_then(JsonValue::as_str);
