@@ -1,5 +1,18 @@
 # Changelog
 
+## [7.2.0](https://github.com/haex-space/vault-sdk/compare/v7.1.0...v7.2.0) (2026-12-30)
+
+
+### Features
+
+* **manifest:** accept background and backend tools of a backend ([a730b52](https://github.com/haex-space/vault-sdk/commit/a730b524f3fc85a728c19995e5dc262f361fdb90))
+* **manifest:** accept background and backend tools of a backend ([961124f](https://github.com/haex-space/vault-sdk/commit/961124fad59526e36406f4671b7e8e69f42d588e))
+
+
+### Bug Fixes
+
+* **tools:** refuse a page handler for a backend-served tool ([1ffb092](https://github.com/haex-space/vault-sdk/commit/1ffb092c3abec1c25ff8ea3c5ef6e1e65d3ad5fc))
+
 ## [7.1.0](https://github.com/haex-space/vault-sdk/compare/v7.0.0...v7.1.0) (2026-12-27)
 
 
