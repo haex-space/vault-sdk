@@ -1200,8 +1200,8 @@ client.tools.register("count_unread", async (input, { signal }) => {
 });
 ```
 
-The SDK checks the input against the schema before your function runs (a tool with `backend: true` does not pass through
-the SDK, so the backend checks its `payload` itself); a string result is returned as
+The SDK checks the input against the schema before your function runs (for a tool with `backend: true`, which does not pass
+through the SDK, the host checks them before the backend runs); a string result is returned as
 text, anything else as JSON. `signal` aborts when the host cancels the call. The host speaks MCP with the
 SDK over the extension's port (message type `haexspace:mcp`); the SDK sends no requests to the host on it.
 
